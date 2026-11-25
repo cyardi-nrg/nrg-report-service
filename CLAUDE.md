@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.1, 2026-11-18)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.2, 2026-11-25)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -33,5 +33,18 @@ The owner is not a coder. These rules come from the owner's corrections on real 
    one 1080p MP4 only, no extra WhatsApp copy unless asked.
 - Every file name and file carries a version number (e.g. "Project - 3D v1.2 - 05 top.png"); keep old versions.
 - Energy estimate: kWp × 1450 units a year.
+
+## Sizing for apartments (owner rule, 2026-11-25)
+- The aim is the **most panels per flat**, not the most panels in total. Every flat gets the **same whole number**
+  of panels (2, 3, 4, 5 …): total = flats × panels per flat. Never 162 panels for 50 flats.
+- Work out what fits, then step down to the largest multiple of the flat count; show the per-flat number, the kWp per
+  flat and the spare places (spare can go to a common meter). Say when a design is only a few panels short of the next
+  level per flat, and what would close the gap (overhang 0.5–0.7 m, cabin top, other panel size).
+- Compare panel sizes (e.g. 545 / 620 / 625 / 700 / 710 Wp) on panels per flat, not only on total kWp.
+
+## Client pages vs owner-only files (owner rule, 2026-11-24)
+- Structure weights, steel quantities, member sizes and any calculations are for the owner only: keep them in the
+  owner's private Drive folder / library page, never on client 3D pages, client photo folders or client views.
+- Client 3D pages link "Download photos" to a photos-only Drive folder ("3D views (photos)").
 - When giving the owner code or files to paste: give full files, never patches; ask for their latest copy
   first; check the new version against the old so nothing is lost.
