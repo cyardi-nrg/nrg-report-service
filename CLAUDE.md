@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.4, 2026-11-25)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.5, 2026-11-25)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -14,6 +14,10 @@ The owner is not a coder. These rules come from the owner's corrections on real 
 - All of this is built into the Design Lab 3D viewer (design-lab/worker/viewer/viewer.template.html v2.2,
   worker v1.15.2). Keep it that way when the viewer changes; check the "Structure" view (under the panels).
 - Usual tilt 10° facing south (10–12° when asked). Heights are given per block by the owner: use them.
+- **Cleaning must be feasible** (owner rule, 2026-11-25): a table is 2 rows deep, at most 3, then a walkway
+  (at least 0.6 m) before the next table. A table at a block edge (walkway on one side only) is 2 rows.
+- A block behind a cabin may be raised to 3–4 m to clear the cabin's shadow (owner); never put panels under the
+  cabin or under the overhang of panels on the cabin top.
 
 ## Drawing the roof
 - Always ask/confirm which way north is; use the owner's AutoCAD/SolarEdge lines, not a guess.
@@ -22,6 +26,7 @@ The owner is not a coder. These rules come from the owner's corrections on real 
 - Number blocks from the south (B1 = southmost) unless the owner says otherwise.
 - Staircase cabin height is 4 m above the terrace unless the owner gives another height (owner rule, 2026-11-25).
 - Use only the area the owner marks; keep the rest of the terrace free.
+- 2D drawings show a dotted line where the building ends (under the panels), so the overhang can be seen.
 - A designer's layout (SolarEdge etc.) is only a rough idea, never fixed: work out the best layout from scratch
   (owner rule, 2026-11-25).
 
