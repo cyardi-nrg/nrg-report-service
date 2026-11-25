@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.5, 2026-11-25)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.6, 2026-11-25)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -48,7 +48,9 @@ The owner is not a coder. These rules come from the owner's corrections on real 
 - Work out what fits, then step down to the largest multiple of the flat count; show the per-flat number, the kWp per
   flat and the spare places (spare can go to a common meter). Say when a design is only a few panels short of the next
   level per flat, and what would close the gap (overhang 0.5–0.7 m, cabin top, other panel size).
-- Compare panel sizes (e.g. 545 / 620 / 625 / 700 / 710 Wp) on panels per flat, not only on total kWp.
+- **Standard comparison on every project: 625 Wp (2382 × 1134 mm) vs 710 Wp (2384 × 1303 mm)** (owner rule,
+  2026-11-25). Show both side by side on panels per flat, kWp per flat, total kWp and spare places. Other sizes
+  (545 / 620 / 700 Wp) only when the owner or client asks.
 
 ## Client pages vs owner-only files (owner rule, 2026-11-24)
 - Structure weights, steel quantities, member sizes and any calculations are for the owner only: keep them in the
