@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.3, 2026-11-25)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.4, 2026-11-25)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -20,6 +20,7 @@ The owner is not a coder. These rules come from the owner's corrections on real 
 - Staircase cabins, lift rooms and other boxes must be **square to the building** (same rotation as the
   building and the panel tables) and measured from the drawing's dashed/solid lines.
 - Number blocks from the south (B1 = southmost) unless the owner says otherwise.
+- Staircase cabin height is 4 m above the terrace unless the owner gives another height (owner rule, 2026-11-25).
 - Use only the area the owner marks; keep the rest of the terrace free.
 - A designer's layout (SolarEdge etc.) is only a rough idea, never fixed: work out the best layout from scratch
   (owner rule, 2026-11-25).
