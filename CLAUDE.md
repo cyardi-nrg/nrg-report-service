@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.2, 2026-11-25)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.3, 2026-11-25)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -21,6 +21,8 @@ The owner is not a coder. These rules come from the owner's corrections on real 
   building and the panel tables) and measured from the drawing's dashed/solid lines.
 - Number blocks from the south (B1 = southmost) unless the owner says otherwise.
 - Use only the area the owner marks; keep the rest of the terrace free.
+- A designer's layout (SolarEdge etc.) is only a rough idea, never fixed: work out the best layout from scratch
+  (owner rule, 2026-11-25).
 
 ## Look of the buildings
 - Apartment towers: keep them clean — cream walls, a darker base and corner strips, only one or two stacks of
@@ -48,3 +50,9 @@ The owner is not a coder. These rules come from the owner's corrections on real 
 - Client 3D pages link "Download photos" to a photos-only Drive folder ("3D views (photos)").
 - When giving the owner code or files to paste: give full files, never patches; ask for their latest copy
   first; check the new version against the old so nothing is lost.
+
+## Sharing with the team (owner rule, 2026-11-25)
+- Share the project's Google Drive folder (view only) with the email id the owner names, e.g. sales1@nrgtechnologists.com.
+- Email subject is always "<Project name>, <Area>", e.g. "Breeze O, Kalali". The email gives the size, panels per flat,
+  units a year, the Drive folder link, the "3D views (photos)" folder and the 3D page link; never structure calculations.
+- Tell the owner that a 3D page (claude.ai link) opens for others only after the owner shares it from the page's Share menu.
