@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.6, 2026-11-25)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.7, 2026-11-26)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -27,6 +27,9 @@ The owner is not a coder. These rules come from the owner's corrections on real 
 - Staircase cabin height is 4 m above the terrace unless the owner gives another height (owner rule, 2026-11-25).
 - Use only the area the owner marks; keep the rest of the terrace free.
 - 2D drawings show a dotted line where the building ends (under the panels), so the overhang can be seen.
+- **Tall buildings in Google satellite lean:** part of the side wall shows next to the roof (a darker or striped band
+  on one or two sides). Never read that band as terrace (owner, 2026-11-26). Take roof sizes from the parapet lines,
+  check widths against a designer's panel count or a tape measurement, and say which sizes are uncertain.
 - A designer's layout (SolarEdge etc.) is only a rough idea, never fixed: work out the best layout from scratch
   (owner rule, 2026-11-25).
 
