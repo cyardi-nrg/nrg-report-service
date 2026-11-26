@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.7, 2026-11-26)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.8, 2026-11-26)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -18,6 +18,10 @@ The owner is not a coder. These rules come from the owner's corrections on real 
   (at least 0.6 m) before the next table. A table at a block edge (walkway on one side only) is 2 rows.
 - A block behind a cabin may be raised to 3–4 m to clear the cabin's shadow (owner); never put panels under the
   cabin or under the overhang of panels on the cabin top.
+- **No table may shade the table behind it** (owner, 2026-11-26): a raised table never stands in front (south) of a
+  lower one. Step the heights from south to north so each table's low edge clears the high edge of the table in front
+  (December 10 am – 2 pm sun: low edge >= front table's high edge − walkway × 0.84). Show the heights; if they get
+  too tall, offer the lower option (keep a strip free behind the cabin instead) with its panel count.
 
 ## Drawing the roof
 - Always ask/confirm which way north is; use the owner's AutoCAD/SolarEdge lines, not a guess.
