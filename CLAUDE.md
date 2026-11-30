@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.10, 2026-11-30)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.11, 2026-11-30)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -70,6 +70,10 @@ The owner is not a coder. These rules come from the owner's corrections on real 
 - Client 3D pages link "Download photos" to a photos-only Drive folder ("3D views (photos)").
 - When giving the owner code or files to paste: give full files, never patches; ask for their latest copy
   first; check the new version against the old so nothing is lost.
+
+## Client emails (owner rule, 2026-11-30)
+- Every client email shows the approved 2D layout drawing in the body (inline image), plus more drawings: a few 3D views
+  (aerial, close-up, structure) inline or attached. Keep each Gmail call under about 3 MB of files; videos go via Drive.
 
 ## Sharing with the team (owner rule, 2026-11-25)
 - Share the project's Google Drive folder (view only) with the email id the owner names, e.g. sales1@nrgtechnologists.com.
