@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.12, 2026-11-30)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.13, 2026-11-30)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -76,11 +76,13 @@ The owner is not a coder. These rules come from the owner's corrections on real 
   (aerial, close-up, structure) inline or attached. Keep each Gmail call under about 3 MB of files; videos go via Drive.
 - Client emails combine the project design with NRG's introduction (owner, 2026-11-30), in the layout of the sent
   "Your Solar Rooftop Proposal from NRG Technologists" emails (blue header with the NRG logo, summary table):
-  project summary + 2D + 3D views; "DISCOM bill vs bank EMI" case (positive cash flow, 30–40% IRR, ~3-year payback);
-  "Choose experience. Choose reliability."; since 1985, Dr. Narendra Yardi (PhD, IIT Bombay), Mr. Chaitanya Yardi
+  project summary + 2D + 3D views; "Choose experience. Choose reliability."; since 1985, Dr. Narendra Yardi (PhD, IIT Bombay), Mr. Chaitanya Yardi
   (M.S., Texas A&M); clients L&T, ONGC, Schneider Electric, ABB, Ultratech; "What makes NRG different"; links to the
   brochure, presentation video, "Why choose NRG?", project and drone videos (as in the sent CPPL email, May 2024).
   No sign-off block: the Gmail signature adds it.
+- **The first email is drawings only** (owner, 2026-11-30): a preliminary design for review. Show estimated savings per
+  year, but no payback, IRR, EMI or loan figures and no proposal / quotation. Ask to meet and review the layout; the
+  detailed proposal (with payback) follows once the design is final.
 
 ## Sharing with the team (owner rule, 2026-11-25)
 - Share the project's Google Drive folder (view only) with the email id the owner names, e.g. sales1@nrgtechnologists.com.
