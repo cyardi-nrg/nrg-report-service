@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.9, 2026-11-27)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.10, 2026-11-30)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -10,6 +10,9 @@ The owner is not a coder. These rules come from the owner's corrections on real 
   for 620–625 Wp portrait panels. Never one rafter or one leg per panel column.
 - Purlins run along the rows under the top and bottom edge of the panels; base plate under every column.
 - Each table gets its own frames. Never join two separate tables into one frame.
+- **Every leg stands inside the terrace** (owner, 2026-11-30): where panels overhang the parapet, the end frames move in
+  so no column is outside the parapet (or off the cabin / tank top it stands on). Check every leg in the script before
+  rendering, and look at the "Structure" view.
 - Panels show only a thin edge line. A wide light border round each panel looks like a rafter under every panel.
 - All of this is built into the Design Lab 3D viewer (design-lab/worker/viewer/viewer.template.html v2.2,
   worker v1.15.2). Keep it that way when the viewer changes; check the "Structure" view (under the panels).
