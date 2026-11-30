@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.15, 2026-11-30)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.16, 2026-11-30)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -85,6 +85,9 @@ The owner is not a coder. These rules come from the owner's corrections on real 
   Inline images: the logo plus **one** combined drawings JPG (all drawings in one tall image), never more: Gmail mixed
   up the order of seven inline images. After making the draft, read it back (RAW) and check each cid points to the
   right file. Preview the HTML before making the draft.
+  Gmail's draft window drops table-cell backgrounds (owner screenshots, 2026-11-30: white text on white). Put every
+  coloured background on a <div> with background-color (never the "background:" shorthand or a gradient), plus
+  bgcolor on the cell; never let light text depend on a cell background.
 - **The first email is drawings only** (owner, 2026-11-30): a preliminary design for review. Show estimated savings per
   year, but no payback, IRR, EMI or loan figures and no proposal / quotation. Ask to meet and review the layout; the
   detailed proposal (with payback) follows once the design is final.
