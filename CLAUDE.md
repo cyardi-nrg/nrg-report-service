@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.16, 2026-11-30)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.17, 2026-11-30)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -88,12 +88,16 @@ The owner is not a coder. These rules come from the owner's corrections on real 
   Gmail's draft window drops table-cell backgrounds (owner screenshots, 2026-11-30: white text on white). Put every
   coloured background on a <div> with background-color (never the "background:" shorthand or a gradient), plus
   bgcolor on the cell; never let light text depend on a cell background.
+- **Client email subject** (owner, 2026-11-30) says what it is and who it is from, and leads with the benefit, e.g.
+  "Save ₹37 lakh every year with solar | 3D solar design for Modern Food Products, GIDC Makarpura by NRG Solar".
+  Apartments: lead with the per-flat benefit (e.g. "5 panels per flat"). The short "<Project>, <Area>" subject is only
+  for internal emails to the team (see Sharing with the team).
 - **The first email is drawings only** (owner, 2026-11-30): a preliminary design for review. Show estimated savings per
   year, but no payback, IRR, EMI or loan figures and no proposal / quotation. Ask to meet and review the layout; the
   detailed proposal (with payback) follows once the design is final.
 
 ## Sharing with the team (owner rule, 2026-11-25)
 - Share the project's Google Drive folder (view only) with the email id the owner names, e.g. sales1@nrgtechnologists.com.
-- Email subject is always "<Project name>, <Area>", e.g. "Breeze O, Kalali". The email gives the size, panels per flat,
+- Team email subject is "<Project name>, <Area>", e.g. "Breeze O, Kalali" (client emails: see Client email subject). The email gives the size, panels per flat,
   units a year, the Drive folder link, the "3D views (photos)" folder and the 3D page link; never structure calculations.
 - Tell the owner that a 3D page (claude.ai link) opens for others only after the owner shares it from the page's Share menu.
