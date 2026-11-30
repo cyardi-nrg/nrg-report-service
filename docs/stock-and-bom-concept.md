@@ -1,4 +1,6 @@
-# Stock & Detailed BOM — Concept (v1.1, 2026-11-30)
+# Stock & Detailed BOM — Concept (v1.2, 2026-11-30)
+
+_v1.2: quantity rules — the app's current formulas stay unchanged; SPP sheet formulas only where the app has none; DC cable, MC4, tray, walkway etc. later from the electrical drawing (section 8)._
 
 _v1.1: owner answered the open questions (section 11): one warehouse; reorder levels suggested by the app and set by Mahesh; only Narayan or Rutvi (plus Mahesh and the owner) add non-BOM items to a DC._
 
@@ -121,9 +123,17 @@ Which kind an item belongs to is a setting on the family, which the owner can ch
   SPP Bill of Material sheet. For example, "Conduit + fittings + tape" becomes conduit, tee, elbow, coupling,
   bend, saddle, grip, screw, GI saddle, GI saddle khilla, cable tie and wire tape.
 - The residential BOM keeps its items but gets rates, and formulas where fixed counts are used today.
-- **Quantity rules for small items** are worked out from the ~45 real project sheets in "Spp Bill of
-  Material 2025" (for example, elbows per metre of conduit, saddles per metre of conduit). They go to the
-  owner as a table for approval before they are built in.
+- **Quantity rules (owner, 30 Nov 2026):**
+  1. Every formula the app uses today stays exactly as it is. Splitting a bundle line does not change its
+     numbers (for example, AC lugs stay 4 + 8 + 12 + 12; bags, covers and pit lugs stay equal to the number
+     of pits).
+  2. Only where the app has no formula is the SPP Bill of Material 2025 TEMPLATE formula used (for example,
+     elbow = conduit m ÷ 4, tray clamp = tray m × 2, U clamp = walkway m × 2/3).
+  3. **Later:** DC cable, MC4, Y connectors, cable tray, walkway, conduit, earthing and LA cable, AC cable
+     length and safety line are taken from the **electrical drawing** (Design Lab stringing / CEIG set), the
+     same way the structure already comes from the Design Lab drawing. The fittings that follow those metres
+     update automatically. When no drawing exists, the figures typed on Generate BOM are used, as today.
+  The full list is in "NRG - Item Master & BOM Rules v1.1".
 - The engineer can add **project-specific items** (for example 72×72 GI pipe) to a BOM from the item list.
   They then flow to the PO and DC like any other line.
 - BOM lines name the **family + NRG standard**. The PO and DC resolve that to an actual stock item.

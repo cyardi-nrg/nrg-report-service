@@ -1,4 +1,4 @@
-# Version: v1.0 (2026-11-30) — builds "NRG - Item Master & BOM Rules v1.0.xlsx"
+# Version: v1.1 (2026-11-30) — v1.1: app formulas kept unchanged; SPP sheet formulas only where the app has none; drawing column — builds "NRG - Item Master & BOM Rules v1.0.xlsx"
 # Sheets: Read me · BOM rules (small items) · Families · Stock items (draft) · Stock-take sheet · Issues found
 # Sources: SPP Bill of Material 2025 (TEMPLATE formulas, 43 project sheets), app materials table (30 Nov 2026),
 #          Stock & Detailed BOM Concept v1.1.
@@ -7,7 +7,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 
-VERSION = 'v1.0'
+VERSION = 'v1.1'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), f'NRG - Item Master & BOM Rules {VERSION}.xlsx')
 
 HEAD = PatternFill('solid', fgColor='1F4E78'); HFONT = Font(bold=True, color='FFFFFF')
@@ -48,8 +48,9 @@ lines = [
     'What this is: step 1 of the approved Stock & Detailed BOM Concept v1.1. Nothing in the app has changed yet.',
     '',
     'Sheets:',
-    '1. BOM rules — every small item, the rule that sets its quantity (taken from the formulas in your SPP Bill of Material 2025 TEMPLATE), '
-    'how often the 43 project sheets overrode it by hand, and what I suggest. Yellow = needs your decision.',
+    '1. BOM rules — every item and the rule that sets its quantity. Rule of the owner (30 Nov 2026): formulas the app uses today stay exactly as they are; '
+    'the SPP Bill of Material 2025 TEMPLATE formula is used only where the app has none (green). Orange = will later come from the electrical drawing '
+    '(DC cable, MC4, cable tray, walkway, etc.); the fittings that follow those metres update automatically.',
     '2. Families — the approved families, which details split stock, kind A/B/C, NRG standard.',
     '3. Stock items (draft) — the proposed list of stock items. Where the app already has the item, the app name is shown and what should happen to it (keep / rename / merge).',
     '4. Stock-take sheet — print this for the one-time opening count. Count, write the quantity, sign.',
@@ -72,91 +73,103 @@ for r in rm.iter_rows():
 
 # ---------------------------------------------------------------- BOM rules
 S = '__SEC__'
+APP = 'App — current, unchanged'
+SPP = 'SPP sheet (app has no formula)'
+DRW = 'Electrical drawing (later)'
 rules = [
-    # section, item, unit, kind, rule (plain), SPP formula, hand-overrides in 43 sheets, suggestion / question
-    (S, '2 · GI pipe structure', '', '', '', '', '', ''),
-    ('', 'GI pipe 60×40', 'pipes (6 m)', 'A', 'T-frame feet × frames ÷ 3.3 ÷ 6', '=C17*C18/3.3/6', '0', 'Keep.'),
-    ('', 'GI pipe 40×40', 'pipes (6 m)', 'A', 'Panels × 2.4 m ÷ 6', '=(C16*2.4/6)', '4 sheets used ×2', 'Which is right — ×1 or ×2? (×2 in Banyan Resort, Pranayam, Kumar Motors, Wearresist.)'),
-    ('', 'J clamp', 'nos', 'B', 'Panels × 4', '=C16*4', '0', 'Keep.'),
-    ('', 'Base plate 300×300×5', 'nos', 'A', 'Legs per frame × frames', '=C19*C18', '0', 'Keep.'),
-    ('', 'Anchor fastener 8 mm × 6"', 'nos', 'B', 'Frames × legs × 4', '=C18*C19*4', '0', 'Keep.'),
-    ('', 'Rebarring chemical', 'tubes', 'B', 'Anchor fasteners ÷ 20', '=F24/20', '0', 'Keep (round up to whole tubes).'),
-    (S, '3 · Strut channel structure', '', '', '', '', '', ''),
-    ('', 'Aluminium C channel', 'nos', 'A', '2 × panels + 2 × rows', '=C27*2+C28*2', '0', 'Keep.'),
-    ('', 'Spring nut', 'nos', 'B', '= C channel', '=F29', '0', 'Keep.'),
-    ('', 'End clamp', 'nos', 'B', 'Rows × 4', '=C28*4', '0', 'Keep.'),
-    ('', 'Mid clamp', 'nos', 'B', 'Spring nuts − end clamps', '=F30-F32', '0', 'Keep, but never below 0 (two sheets went negative — see Issues).'),
-    ('', 'Silicon sealant (strut)', 'tubes', 'B', 'Panels ÷ 12', '=C27/12', '0', 'Keep (round up).'),
-    ('', 'Roofing screw (strut)', 'nos', 'B', 'C channel × 2', '=F29*2', '0', 'Keep.'),
+    # section, item, unit, kind, rule, source today, later from drawing?, note
+    (S, '1–6 · Panels, structure, inverter, ACDB, DCDB (industrial)', '', '', '', '', '', ''),
+    ('', 'Panels', 'Nos', 'A', '= panels', APP, '', ''),
+    ('', 'GI pipe 60×40', 'pipes', 'A', '(T-frame ft × frames) ÷ 3.3 ÷ 6, rounded up', APP, 'Design Lab structure', 'Design Lab structure already replaces these when a drawing exists.'),
+    ('', 'GI pipe 40×40', 'pipes', 'A', 'GI panels × 0.4', APP, 'Design Lab structure', ''),
+    ('', 'J clamp', 'Nos', 'B', 'GI panels × 4', APP, 'Design Lab structure', ''),
+    ('', 'Base plate', 'Nos', 'A', 'Legs/frame × frames', APP, 'Design Lab structure', ''),
+    ('', 'Anchor fastener', 'Nos', 'B', 'Frames × legs × 4', APP, 'Design Lab structure', ''),
+    ('', 'Rebarring chemical', 'Lot', 'B', 'Base plates × 0.2', APP, '', ''),
+    ('', 'Aluminium C channel', 'Nos', 'A', '2 × (strut panels + rows)', APP, '', ''),
+    ('', 'Spring nut', 'Nos', 'B', '= C channels', SPP, '', 'Missing from the app BOM today — added.'),
+    ('', 'Roofing screw (strut)', 'Nos', 'B', '2 × C channels', APP, '', ''),
+    ('', 'End clamp', 'Nos', 'B', '4 × rows', APP, '', ''),
+    ('', 'Mid clamp', 'Nos', 'B', 'C channels − end clamps', APP, '', ''),
+    ('', 'Silicon sealant (strut)', 'Tubes', 'B', 'Strut panels ÷ 12', APP, '', ''),
+    ('', 'Inverter', 'Nos', 'A', '1 per inverter', APP, '', ''),
+    ('', 'ACDB', 'Nos', 'A', 'By inverter kW band', APP, '', ''),
+    ('', 'DCDB', 'Nos', 'A', 'Strings + 1 spare port', APP, '', ''),
     (S, '7 · DC cable, connectors, cable tray', '', '', '', '', '', ''),
-    ('', 'MC4 connector', 'sets', 'B', 'Strings × 2 (template)', '=C41*2', '40 of 43 sheets typed by hand (10, 25, 35, 50, 60…)', 'Template rule is almost never used. What rule do you want? Suggest: strings × 2 + 10 % spare, min 10.'),
-    ('', 'Y connector', 'sets', 'B', '= strings', '=C41', '12 sheets typed by hand', 'Keep = strings, only when the design uses Y-connectors (app already knows this).'),
-    ('', 'Cable tray 6" GI with cover', 'm', 'A', 'Tray metres (input)', '=C46', '0', 'Keep. Stock in metres; supplier lengths converted on purchase.'),
-    ('', 'Cable tray clamp', 'nos', 'B', 'Tray m × 2', '=C46*2', '0', 'Keep.'),
-    ('', 'GI patti 40×5 for tray', 'nos', 'B', 'Tray m × 3', '=C46*3', '0', 'Keep.'),
-    ('', 'Roofing screw for tray', 'nos', 'B', 'GI patti × 2', '=F48*2', '0', 'Keep.'),
-    ('', 'Silicon sealant (tray)', 'tubes', 'B', 'Tray screws × 10 ÷ 200', '=F49*10/200', '5 sheets used ×6/200', 'Pick one: 10/200 (template) or 6/200 (used in the 500 kW, 800 kW and 334 kW PAB sheets).'),
-    ('', 'Nut bolt M8×65 for tray cover', 'nos', 'B', 'Tray m × 3', '=C46*3', '0', 'Keep.'),
+    ('', 'DC cable red / black 6 sq mm', 'm', 'A', 'Metres entered on Generate BOM', APP, DRW, ''),
+    ('', 'MC4 connector', 'Sets', 'B', 'Strings × 2', APP, DRW, ''),
+    ('', 'Y connector', 'Sets', 'B', '= strings', SPP, DRW, 'Missing from the app BOM today — added.'),
+    ('', 'Cable tray 6" GI with cover', 'm', 'A', 'Metres entered on Generate BOM', APP, DRW, 'Today one bundled line ("Cable Tray + fittings"); split into the 6 lines here.'),
+    ('', 'Cable tray clamp', 'Nos', 'B', 'Tray m × 2', SPP, 'follows tray m', ''),
+    ('', 'GI patti 40×5', 'Nos', 'B', 'Tray m × 3', SPP, 'follows tray m', ''),
+    ('', 'Roofing screw (tray)', 'Nos', 'B', 'GI patti × 2', SPP, 'follows tray m', ''),
+    ('', 'Silicon sealant (tray)', 'Tubes', 'B', 'Tray screws × 10 ÷ 200', SPP, 'follows tray m', ''),
+    ('', 'Nut bolt M8×65 (tray cover)', 'Nos', 'B', 'Tray m × 3', SPP, 'follows tray m', ''),
     (S, '8 · AC cable', '', '', '', '', '', ''),
-    ('', 'AC lug — inverter side (fork)', 'nos', 'B', 'Fixed 4', '4', '0', 'Should this be 4 per inverter? Today it is 4 even with 3 inverters.'),
-    ('', 'AC lug — ACDB side (ring)', 'nos', 'B', 'Fixed 8', '8', '0', 'Same question — per inverter/ACDB?'),
-    ('', 'AC lug — meter side (ring)', 'nos', 'B', 'Fixed 12', '12', '0', 'Keep.'),
-    ('', 'AC lug — meter side (fork)', 'nos', 'B', 'Fixed 12', '12', '0', 'Keep.'),
-    ('', 'AC cable GI saddle', 'nos', 'B', 'AC cable length ÷ 2', '=C54/2', '0', 'Keep.'),
-    ('', 'GI saddle khilla', 'nos', 'B', 'GI saddles × 2', '=F92*2', '0', 'Keep.'),
+    ('', 'AC cable (armoured Al)', 'm', 'A', 'Size by inverter kW; metres entered', APP, DRW, ''),
+    ('', 'AC lug — inverter side (fork)', 'Nos', 'B', '4', APP, '', 'Today one line of 36; split into 4 lines, same numbers.'),
+    ('', 'AC lug — ACDB side (ring)', 'Nos', 'B', '8', APP, '', ''),
+    ('', 'AC lug — meter side (ring)', 'Nos', 'B', '12', APP, '', ''),
+    ('', 'AC lug — meter side (fork)', 'Nos', 'B', '12', APP, '', ''),
+    ('', 'AC cable GI saddle', 'Nos', 'B', 'AC cable m ÷ 2', SPP, 'follows AC cable m', ''),
+    ('', 'GI saddle khilla', 'Nos', 'B', 'GI saddles × 2', SPP, 'follows AC cable m', ''),
     (S, '9 · Earthing cable', '', '', '', '', '', ''),
-    ('', 'Lug for panel 2.5 sq mm (fork)', 'nos', 'B', 'Panels ÷ 5', '=C14/5', '0', 'Keep (round up).'),
-    ('', 'Lug for panel 2.5 sq mm (ring)', 'nos', 'B', '= fork lugs', '=F62', '0', 'Keep.'),
-    ('', 'Nut bolt M4×15 for ring lug', 'nos', 'B', '= ring lugs', '=F63', '0', 'Keep.'),
-    ('', 'Inverter lug 4×6 fork', 'nos', 'B', 'Fixed 4', '4', '0', 'Per inverter? (4 × no. of inverters)'),
+    ('', 'Structure earthing 2.5 sq mm', 'm', 'A', '= panels', APP, '', ''),
+    ('', 'Structure earthing 4 sq mm', 'm', 'A', 'Metres entered', APP, DRW, ''),
+    ('', 'Lug 2.5 sq mm fork', 'Nos', 'B', 'Panels ÷ 5', SPP, '', 'Replaces today\'s "Lugs & inverter earthing" guess (34 scaled from one old project).'),
+    ('', 'Lug 2.5 sq mm ring', 'Nos', 'B', '= fork lugs', SPP, '', ''),
+    ('', 'Nut bolt M4×15', 'Nos', 'B', '= ring lugs', SPP, '', ''),
+    ('', 'Inverter lug 4×6 fork', 'Nos', 'B', '4', SPP, '', ''),
     (S, '10 · Earthing pits', '', '', '', '', '', ''),
-    ('', 'Earthing rod 48 mm × 2 m', 'nos', 'A', 'No. of pits (input)', '3', '15 sheets changed (4–7)', 'Keep as input.'),
-    ('', 'Earthing bag 25 kg', 'nos', 'B', '= pits', 'typed', '—', 'Make it = pits automatically (typed today; 2 sheets had covers ≠ rods).'),
-    ('', 'Plastic cover / dole', 'nos', 'B', '= pits', 'typed', '—', 'Same: = pits.'),
-    ('', 'Earthing pit lug 8×10', 'nos', 'B', '= pits', 'typed', '—', 'Same: = pits.'),
+    ('', 'Earthing rod', 'Nos', 'A', '= pits entered', APP, DRW, ''),
+    ('', 'Earthing bag 25 kg', 'Nos', 'B', '= pits', APP, '', 'Today one line "Bags, cover, pit lug" = pits; split into 3 lines, same rule.'),
+    ('', 'Earthing pit cover', 'Nos', 'B', '= pits', APP, '', ''),
+    ('', 'Earthing pit lug', 'Nos', 'B', '= pits', APP, '', ''),
     (S, '11 · LA', '', '', '', '', '', ''),
-    ('', 'LA with spike', 'nos', 'A', 'No. of LAs', '1', '14 sheets had 2', 'Keep = LA count (app already has LA bands by kW).'),
-    ('', 'LA stand', 'nos', 'A', 'No. of LAs', '1', '8 sheets differ', 'Keep = LA count.'),
-    ('', 'Roofing screw (LA)', 'nos', 'B', 'Fixed 8', '8', '0', 'Make it 8 per LA — today 8 even when 2 LAs.'),
-    ('', 'Sealant tube (LA)', 'tubes', 'B', 'Screws × 10 ÷ 200', '=F75*10/200', '0', 'Follows screws.'),
-    ('', 'Insulator (red)', 'nos', 'B', 'Fixed 8', '8', '0', '8 per LA?'),
-    ('', 'Insulator nut bolt — top', 'nos', 'B', 'Fixed 8', '8', '0', '= insulators.'),
-    ('', 'Insulator nut bolt — bottom', 'nos', 'B', 'Fixed 8', '8', '0', '= insulators.'),
-    ('', 'LA nut bolt', 'nos', 'B', 'Fixed 1', '1', '0', '1 per LA.'),
-    ('', 'LA cable 25 sq mm Al', 'm', 'A', 'Metres (input)', 'typed', '—', 'Keep as input.'),
-    (S, '12 · Misc (conduit & fittings) — NRG standard size/colour applies', '', '', '', '', '', ''),
-    ('', 'Conduit pipe', 'm', 'B', 'Conduit metres (input)', '=C83', '0', 'Residential 20 mm White LMS/MMS · C&I 25 mm Black MMS.'),
-    ('', 'Tee', 'nos', 'B', 'Rows + 5', '=C28+5', '0', 'Keep, but cap it — one sheet gave 1505 tees from a typing error in rows.'),
-    ('', 'Elbow', 'nos', 'B', 'Conduit m ÷ 4', '=C83/4', '0', 'Keep (round up).'),
-    ('', 'Coupling', 'nos', 'B', 'Conduit m ÷ 10', '=C83/10', '0', 'Keep.'),
-    ('', 'Bend', 'nos', 'B', 'Conduit m ÷ 15', '=C83/15', '0', 'Keep (round up).'),
-    ('', 'Pika pipe', 'm', 'B', 'Always 0', '0', 'Never used in 43 sheets', 'Drop from the BOM? (Can still be added per project.)'),
-    ('', 'Saddle', 'nos', 'B', 'Conduit m ÷ 2', '=C83/2', '0', 'Keep.'),
-    ('', 'Grip (gitti)', 'nos', 'B', 'Saddles × 2', '=F89*2', '0', 'Keep.'),
-    ('', 'Screw (for saddle)', 'nos', 'B', '= grips', '=F90', '0', 'Keep. Which size? Needed for the stock item.'),
-    ('', 'Cable tie (plastic)', 'packets', 'B', 'Panels × 4 ÷ 100', '=C14*4/100', '0', 'Keep (round up). Which length / packet size?'),
-    ('', 'Wire tape', 'rolls', 'B', 'Fixed 3', '3', '0', 'Keep, or 1 per 50 kW?'),
+    ('', 'LA with spike', 'Nos', 'A', 'LA count by inverter kW band', APP, '', 'Today one line "spike + stand + 8 screws per LA"; split, same rule.'),
+    ('', 'LA stand', 'Nos', 'A', '= LA count', APP, '', ''),
+    ('', 'Roofing screw (LA)', 'Nos', 'B', '8 per LA', APP, '', ''),
+    ('', 'Sealant tube (LA)', 'Tubes', 'B', 'LA screws × 10 ÷ 200', SPP, '', ''),
+    ('', 'Insulator (red)', 'Nos', 'B', '8', SPP, '', ''),
+    ('', 'Insulator nut bolt top', 'Nos', 'B', '8', SPP, '', ''),
+    ('', 'Insulator nut bolt bottom', 'Nos', 'B', '8', SPP, '', ''),
+    ('', 'LA nut bolt', 'Nos', 'B', '1', SPP, '', ''),
+    ('', 'LA cable 25 sq mm Al', 'm', 'A', 'Metres entered', APP, DRW, ''),
+    (S, '12 · Misc — conduit & fittings (C&I: 25 mm Black MMS)', '', '', '', '', '', ''),
+    ('', 'Conduit pipe', 'm', 'B', 'Metres entered', APP, DRW, 'Today one line "Conduit + fittings + tape"; split into the lines below.'),
+    ('', 'Tee', 'Nos', 'B', 'Rows + 5', SPP, 'follows conduit m', 'Uses the strut "No of rows"; 5 when there is no strut.'),
+    ('', 'Elbow', 'Nos', 'B', 'Conduit m ÷ 4', SPP, 'follows conduit m', ''),
+    ('', 'Coupling', 'Nos', 'B', 'Conduit m ÷ 10', SPP, 'follows conduit m', ''),
+    ('', 'Bend', 'Nos', 'B', 'Conduit m ÷ 15', SPP, 'follows conduit m', ''),
+    ('', 'Saddle', 'Nos', 'B', 'Conduit m ÷ 2', SPP, 'follows conduit m', ''),
+    ('', 'Grip', 'Nos', 'B', 'Saddles × 2', SPP, 'follows conduit m', ''),
+    ('', 'Screw', 'Nos', 'B', '= grips', SPP, 'follows conduit m', ''),
+    ('', 'Pika pipe', 'm', 'B', '0 (add per project)', SPP, '', ''),
+    ('', 'Cable tie (plastic)', 'Packets', 'B', 'Panels × 4 ÷ 100', SPP, '', ''),
+    ('', 'Wire tape', 'Rolls', 'B', '3', SPP, '', ''),
     (S, '13 · Walkway', '', '', '', '', '', ''),
-    ('', 'FRP walkway 300×25', 'm', 'A', 'Walkway metres (input)', '=C97', '0', 'Keep.'),
-    ('', 'U clamp', 'nos', 'B', 'Walkway m ÷ 3 × 2', '=(F97/3)*2', '0', 'Keep (round up).'),
-    ('', 'Rivet (walkway)', 'nos', 'B', 'U clamps × 2', '=F98*2', '0', 'Keep.'),
-    ('', 'Silicon sealant (walkway)', 'tubes', 'B', 'Rivets × 10 ÷ 200', '=F99*10/200', '0', 'Keep (round up).'),
+    ('', 'FRP walkway 300×25', 'm', 'A', 'Metres entered', APP, DRW, 'Today one line "FRP walkway + clamps"; split.'),
+    ('', 'U clamp', 'Nos', 'B', 'Walkway m ÷ 3 × 2', SPP, 'follows walkway m', ''),
+    ('', 'Rivet (walkway)', 'Nos', 'B', 'U clamps × 2', SPP, 'follows walkway m', ''),
+    ('', 'Silicon sealant (walkway)', 'Tubes', 'B', 'Rivets × 10 ÷ 200', SPP, 'follows walkway m', ''),
     (S, '14 · Safety system', '', '', '', '', '', ''),
-    ('', 'End post', 'nos', 'A', 'Runs × 2', '=C102*2', '0', 'Keep.'),
-    ('', 'Intermediate post', 'nos', 'A', 'Rope length ÷ 12', '=C103/12', '0', 'Keep (round up).'),
-    ('', 'Rivet (safety)', 'nos', 'B', '(End + intermediate posts) × 8', '=(F105+F104)*8', '0', 'Keep.'),
-    ('', 'Tensioner', 'nos', 'B', '= runs', '=C102', '0', 'Keep.'),
-    ('', 'Cotton safety rope / carabiner / harness', 'nos', 'A', 'Fixed 1 each', '1', '0', 'These are reusable tools, not project material. Issue and return, or treat as company tools (no BOM line)?'),
-    ('', 'Handrail', 'm', 'A', 'Metres (input)', 'typed', '—', 'Keep as input.'),
+    ('', 'Handrail', 'm', 'A', 'Metres entered', APP, DRW, ''),
+    ('', 'End post', 'Nos', 'A', 'Runs × 2', SPP, DRW, 'Today one line "Rope, carbiner, harness" = runs; split.'),
+    ('', 'Intermediate post', 'Nos', 'A', 'Rope length ÷ 12', SPP, DRW, 'Needs rope length — a new box on Generate BOM.'),
+    ('', 'Rivet (safety)', 'Nos', 'B', '(End + intermediate posts) × 8', SPP, '', ''),
+    ('', 'Tensioner', 'Nos', 'B', '= runs', SPP, '', ''),
+    ('', 'Cotton safety rope / carabiner / harness', 'Nos', 'A', '1 each', SPP, '', ''),
+    (S, 'Residential BOM', '', '', '', '', '', ''),
+    ('', 'All residential items (legs, base plates, anchors, chapla, khilla, strings, DC cable, MC4, conduit 15 m, elbow 20, tee 5, coupler 2, bend 7, saddle 50, grip 100, screw 100 …)', '', '', 'Current lookup tables and fixed counts', APP, '', 'No quantity changes. Only the NRG standard size/colour (20 mm White) is attached so dispatch picks the right stock item.'),
 ]
-sheet(wb, 'BOM rules', ['Section', 'Item', 'Unit', 'Kind', 'Rule in plain words', 'SPP TEMPLATE formula',
-                        'Hand overrides in 43 project sheets', 'Suggestion / question for you'],
-      [26, 34, 11, 6, 32, 18, 30, 60], rules, sec_col=0, flag_col=7)
+sheet(wb, 'BOM rules', ['Section', 'Item', 'Unit', 'Kind', 'Rule', 'Where the rule comes from', 'Later from the electrical drawing', 'Note'],
+      [26, 40, 9, 6, 34, 28, 24, 60], rules, sec_col=0)
 ws = wb['BOM rules']
 for row in ws.iter_rows(min_row=2):
-    v = row[7].value or ''
-    if not ('?' in v or 'Pick one' in v or 'cap it' in v):
-        row[7].fill = PatternFill(fill_type=None)
+    if row[5].value == SPP:
+        row[5].fill = PatternFill('solid', fgColor='E2EFDA')
+    if row[6].value == DRW:
+        row[6].fill = PatternFill('solid', fgColor='FCE4D6')
 
 # ---------------------------------------------------------------- Families
 fams = [
@@ -325,11 +338,7 @@ st.sheet_properties.pageSetUpPr.fitToPage = True
 
 # ---------------------------------------------------------------- Issues
 issues = [
-    ('SPP sheet', 'Manraj 100KW', 'Tee = 1505 and Mid clamp = −2674', '"No of rows" was typed as 1500 (should be ~15).', 'App rule will cap tees and never allow negative clamps.'),
-    ('SPP sheet', 'Banyan Resort 150KW', 'Mid clamp = −8', 'Rows entered larger than panels allow.', 'Same guard.'),
     ('SPP sheet', 'All 43 sheets', '"Actual Qty Used" never filled for small items', 'No real consumption data for fittings exists yet.', 'From now on DCs + Return Notes give actual usage per project automatically.'),
-    ('SPP sheet', '40 of 43 sheets', 'MC4 quantity typed by hand, not by formula', 'Template formula (strings × 2) not trusted.', 'Decide the rule (BOM rules sheet).'),
-    ('SPP sheet', 'All sheets', 'LA screws / insulators / bolts fixed at 8 even with 2 LAs', 'Formula does not scale with LA count.', 'Make them per LA (BOM rules sheet).'),
     ('App materials', 'Conduit entries', '"Black LMS", "Black MMS", "White MMS", "White - LMS" have the item name in the Make field', 'Name and make swapped when created.', 'Rename to the standard names (Stock items sheet).'),
     ('App materials', 'Panels', '"Waree" and "Waaree" both exist for the same panels (615, 620, 625, 630, 700, 710, 720 W)', 'Spelling duplicates → stock split across two items.', 'Merge into "Waaree".'),
     ('App materials', '7 items', 'No category: 40x40 GI Rafter, 60x40 GI Frame, 615W Waree NDCR Panel, Base Plates, Earthing Rods, J-Clamp, MINAR DRY CONCRETE', 'Created by scan without a family.', 'Give each a family / merge (Stock items sheet).'),
