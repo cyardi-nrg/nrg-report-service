@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.14, 2026-11-30)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.15, 2026-11-30)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -79,11 +79,12 @@ The owner is not a coder. These rules come from the owner's corrections on real 
   project summary + 2D + 3D views; "Choose experience. Choose reliability."; since 1985, Dr. Narendra Yardi (PhD, IIT Bombay), Mr. Chaitanya Yardi
   (M.S., Texas A&M); clients L&T, ONGC, Schneider Electric, ABB, Ultratech; "What makes NRG different"; links to the
   brochure, presentation video, "Why choose NRG?", project and drone videos (as in the sent CPPL email, May 2024).
-- **Email look** (owner, 2026-11-30): polished HTML (navy header with NRG text wordmark, key-figure tiles, a "Next step"
-  box, NRG tiles, link buttons). The owner's name and signature block (Chaitanya Yardi, Director (Marketing), phones,
+- **Email look** (owner, 2026-11-30): polished HTML (navy header with **the owner's NRG logo** (design-lab/worker/viewer/
+  nrg-logo.png) on a white rounded tile at about 76 px, key-figure tiles, a "Next step" box, NRG tiles, link buttons). The owner's name and signature block (Chaitanya Yardi, Director (Marketing), phones,
   website) sit inside the HTML; create the draft with includeSignature false so no second signature is added.
-  Use **one** inline image only (all drawings combined into one tall JPG): Gmail mixes up the order of several inline
-  images. Preview the HTML before making the draft.
+  Inline images: the logo plus **one** combined drawings JPG (all drawings in one tall image), never more: Gmail mixed
+  up the order of seven inline images. After making the draft, read it back (RAW) and check each cid points to the
+  right file. Preview the HTML before making the draft.
 - **The first email is drawings only** (owner, 2026-11-30): a preliminary design for review. Show estimated savings per
   year, but no payback, IRR, EMI or loan figures and no proposal / quotation. Ask to meet and review the layout; the
   detailed proposal (with payback) follows once the design is final.
