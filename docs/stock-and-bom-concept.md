@@ -1,4 +1,6 @@
-# Stock & Detailed BOM — Concept (v1.0, 2026-11-30)
+# Stock & Detailed BOM — Concept (v1.1, 2026-11-30)
+
+_v1.1: owner answered the open questions (section 11): one warehouse; reorder levels suggested by the app and set by Mahesh; only Narayan or Rutvi (plus Mahesh and the owner) add non-BOM items to a DC._
 
 **Status:** for the owner's approval. Nothing is built yet.
 **Applies to:** NRG SolarConnect app (`nrg-solar-connect-app`) — BOM, Purchase (scan), Stock, Dispatch (DC), Returns.
@@ -95,7 +97,8 @@ conversion and the model list.
     agreed);
   - none in stock: a warning, but the DC still goes out (as today).
 - **Items not in the BOM** (72×72 pipe, paint, brush, an extra item asked for by site) are **picked from the
-  item list**, not typed. Only a truly new item is typed, and it goes to Mahesh to confirm.
+  item list**, not typed, and only **Narayan or Rutvi** (plus Mahesh and the owner) can add them. Only a
+  truly new item is typed, and it goes to Mahesh to confirm.
 - **Returns** put stock back on the same stock item.
 - **Project cost** uses each stock item's average purchase rate (weighted average, already in the app).
 
@@ -125,6 +128,14 @@ Which kind an item belongs to is a setting on the family, which the owner can ch
   They then flow to the PO and DC like any other line.
 - BOM lines name the **family + NRG standard**. The PO and DC resolve that to an actual stock item.
 
+## 8a. Warehouse and reorder levels
+
+- **One warehouse.** All stock is held in one place; there are no site stores. Material at a site counts as
+  issued to that project (DC out, return note back).
+- **Reorder levels, both ways:** the app suggests a level for each stock item from past usage (average
+  monthly use × supplier lead time, plus a margin). Mahesh accepts it or sets his own; his figure always wins.
+  The suggestion is refreshed every month and shown next to his figure, so he can see when it has drifted.
+
 ## 9. One-time opening stock count
 
 1. The app prints a **stock-take sheet**: every family and every variant we know of, grouped by godown
@@ -145,8 +156,12 @@ Which kind an item belongs to is a setting on the family, which the owner can ch
 
 Each step is tested on a real project (the BOM, DC and scan of a recent job) before moving to the next.
 
-## 11. Still open
+## 11. Decisions (owner, 30 Nov 2026)
 
-- Godown locations: is there one store, or several (for example godown plus site stores)?
-- Reorder levels for small fittings: does Mahesh set them, or should the app suggest them from past usage?
-- Who else (besides Mahesh and the owner) may add an item that is not in the BOM to a DC?
+- One warehouse only.
+- Reorder levels: the app suggests them, Mahesh sets them (section 8a).
+- Items not in the BOM on a DC: only Narayan or Rutvi, plus Mahesh and the owner.
+- Mappings and new stock items: confirmed by Mahesh.
+- NRG standards: residential 20 mm White LMS/MMS; commercial and industrial 25 mm Black MMS.
+- Dispatch: no first-in-first-out; simply reduce stock.
+- Old odd stock: kept as separate items until used up.
