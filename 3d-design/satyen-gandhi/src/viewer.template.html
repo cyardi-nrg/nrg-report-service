@@ -1,0 +1,769 @@
+<!doctype html>
+<!--
+  Satyen Gandhi residence, Vadodara — 46 x 625 Wp = 28.75 kWp — 3D viewer
+  Version: v1.1 (2026-12-07) · NRG Technologists — v1.1 (owner): rafters 2.5-3 m apart (north terrace 4 rafters x 3 legs),
+           no cross bracing (only for large systems / apartments with high wind load); layout data v1.6.
+  v1.0 (2026-12-07)
+  Framework: copied from ../manish-pagar (viewer v1.0); only the house look (plaster, stone feature tower, glass,
+             timber louvres, box window) and the overlay / structure / check code are reused.
+  Design: approved 2D layout v1.6 (625 Wp x 46), inlined by build.mjs from "src/Satyen Gandhi - layout v1.6.json" (LAYOUT).
+          DATA FRAME: X = NORTH, Y = EAST (metres, architect's plan: south on the left). three.js: x = east, z = south.
+          Mapping W(X, Y, h) = (Y - CY, h, -(X - CX)), so data +X (north) = three.js -z. Panels tilt down to -X (south).
+  Tables: south terrace 2 x 5 (lowest edge 1.0 m above the terrace floor), cabin top 2 x 6 (0.4 m above the cabin roof),
+          north terrace 3 x 8 (lowest edge 2.0 m). One column under each panel row, frames at the legs in the data,
+          purlins under the top and bottom edge of every row, base plate under every column.
+          Every leg is checked to stand inside its terrace / on the cabin roof and clear of the tank, pumps, skylights and
+          rainwater outlets before rendering (render.mjs refuses to render if the check fails).
+  House: 2-storey bungalow, terrace floor at 9.42 m (architect: TERRACE LVL +30'-11"), 3 ft parapets, glass railing on part
+         of the north terrace, staircase cabin + lift lobby 10 ft high with an RCC canopy, lower services court —
+         representative facade, entrance on the south.
+  Built by build.mjs, which inlines three.js r158 (THREE), the NRG logo (LOGO) and the layout (LAYOUT) -> one offline file.
+  URL option:  ?capture=1  -> no buttons, used by render.mjs for the stills
+  Client-facing: no structure weights, member sizes or calculations here.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Satyen Gandhi 3D v1.1</title>
+<style>
+  :root { --ink:#0f172a; --muted:#475569; --accent:#f59e0b; --panel:#ffffffee; --line:#e2e8f0; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#cfdcea; font-family:"Liberation Sans", Arial, Helvetica, sans-serif; color:var(--ink); overflow:hidden; }
+  #stage { position:fixed; inset:0; }
+  #c { display:block; width:100%; height:100%; touch-action:none; }
+  #labels { position:absolute; inset:0; pointer-events:none; }
+  .lbl { position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-size:clamp(10px,1.35vh,15px);
+         font-weight:700; color:#fff; background:#0f172acc; padding:.3em .6em; border-radius:.4em; border-left:3px solid var(--accent); }
+  .lbl::after { content:""; position:absolute; left:50%; top:100%; width:1px; height:1.1em; background:#0f172acc; }
+  .lbl small { display:block; font-weight:400; opacity:.85; font-size:.85em; }
+
+  #brand { position:absolute; left:2.2vh; top:2.2vh; display:flex; align-items:center; gap:1.6vh; background:#fff; min-width:37.5vh;
+           padding:1vh 2vh 1vh 1.2vh; border-radius:1vh; box-shadow:0 .4vh 1.6vh #0f172a22; }
+  #brand img { height:10.5vh; width:auto; display:block; }
+  #brand .n { font-weight:800; font-size:2.6vh; letter-spacing:.08em; line-height:1; color:#0000fe; }
+  #brand .s { font-size:1.4vh; color:var(--muted); letter-spacing:.12em; margin-top:.7vh; }
+
+  #caption { position:absolute; left:2.2vh; bottom:3vh; max-width:70%; background:#0f172ad9; color:#fff; padding:1.4vh 2.2vh 1.5vh;
+             border-radius:1vh; border-left:.6vh solid var(--accent); transition:opacity .5s; }
+  #caption .t { font-weight:800; font-size:3vh; line-height:1.15; }
+  #caption .s { font-size:1.8vh; opacity:.9; margin-top:.6vh; line-height:1.35; }
+
+  #spec { position:absolute; right:2.2vh; top:2.2vh; background:#ffffffe8; border-radius:1vh; padding:1.2vh 1.6vh; font-size:1.45vh;
+          line-height:1.55; box-shadow:0 .4vh 1.6vh #0f172a22; }
+  #spec b { font-size:1.75vh; }
+  #compass { position:absolute; right:2.6vh; bottom:3vh; width:8vh; height:8vh; }
+  #note { position:absolute; right:12vh; bottom:3.4vh; font-size:1.15vh; color:#0f172a; background:#fff; padding:.4vh .8vh; border-radius:.5vh; }
+
+  #ui { position:fixed; left:50%; transform:translateX(-50%); top:1.6vh; display:flex; flex-wrap:wrap; gap:6px; justify-content:center;
+        max-width:min(760px, calc(100% - 32px)); }
+  #ui button { font:600 13px/1 "Liberation Sans", Arial, sans-serif; border:1px solid var(--line); background:var(--panel);
+               padding:8px 11px; border-radius:8px; cursor:pointer; color:var(--ink); box-shadow:0 2px 6px #0f172a1a; }
+  #ui button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #help { position:fixed; left:50%; transform:translateX(-50%); bottom:1.2vh; font-size:12px; color:#334155; background:#ffffffc0;
+          padding:4px 10px; border-radius:6px; }
+  body.capture #ui, body.capture #help { display:none; }
+  @media (max-width: 700px) {
+    #spec { display:none; }
+    #brand { top:auto; bottom:17vh; min-width:0; }
+    #brand img { height:8vh; }
+    #ui { top:8px; }
+    #ui button { padding:7px 8px; font-size:12px; }
+    #caption { max-width:calc(100% - 4vh); bottom:2vh; }
+    #compass { bottom:auto; top:190px; width:56px; height:56px; right:12px; }
+    #note, #help { display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+  <div id="brand">
+    <img src="/*__LOGO__*/" alt="NRG Technologists Pvt. Ltd.">
+    <div><div class="n">SOLAR EPC</div><div class="s">VADODARA · GUJARAT</div></div>
+  </div>
+  <div id="spec">
+    <b>Satyen Gandhi residence, Vadodara</b><br>
+    46 × 625 Wp = 28.75 kWp<br>
+    ≈ 41,700 units a year<br>
+    South terrace 1 m · cabin top 0.4 m · north terrace 2 m
+  </div>
+  <div id="caption"><div class="t"></div><div class="s"></div></div>
+  <svg id="compass" viewBox="-50 -50 100 100" aria-label="North arrow">
+    <circle r="46" fill="#ffffffd8" stroke="#0f172a33" stroke-width="2"/>
+    <g id="needle">
+      <path d="M0,-38 L11,4 L0,-3 L-11,4 Z" fill="#dc2626"/>
+      <path d="M0,38 L11,4 L0,-3 L-11,4 Z" fill="#94a3b8"/>
+    </g>
+    <text id="nlabel" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="800" fill="#0f172a">N</text>
+  </svg>
+  <div id="note">Concept visualisation · sizes from the architect's plan; house facade representative — verify on site · v1.1</div>
+</div>
+
+<div id="ui">
+  <button data-view="aerialse">Aerial SE</button>
+  <button data-view="aerialsw">Aerial SW</button>
+  <button data-view="aerialnw">Aerial NW</button>
+  <button data-view="top">Top view</button>
+  <button data-view="cabin">Cabin top</button>
+  <button data-view="north">North terrace</button>
+  <button data-view="structure">Structure</button>
+  <button data-view="southt">South terrace</button>
+  <button data-view="approach">Approach</button>
+  <button id="tgLabels" class="on">Labels</button>
+  <button id="tgBos" class="on">Structure on/off</button>
+</div>
+<div id="help">Drag to rotate · right-drag / two fingers to pan · scroll / pinch to zoom</div>
+
+<script>/*__THREE__*/</script>
+<script>
+(function () {
+'use strict';
+var VERSION = 'v1.1';
+var Q = new URLSearchParams(location.search);
+var CAPTURE = Q.has('capture');
+if (CAPTURE) document.body.classList.add('capture');
+
+// ======================================================================= site data (metres)
+var L = /*__LAYOUT__*/;                                   // approved 2D layout v1.6 (do not edit here; edit the JSON)
+var A = L.areas, OB = L.obstacles, PNL = L.panel;
+// DATA FRAME: X = north, Y = east. Areas are [X0, X1, Y0, Y1] = inner (usable) faces.
+var NT = A.north_terrace, ST = A.south_terrace, CR = A.cabin_roof, LX = A.lobby_extension, MP = A.mumty_projection_overhead_at_cabin_height;
+var TILT = THREE.MathUtils.degToRad(PNL.tilt_deg);         // 10°, facing south (down to -X)
+var ROOF = 9.42;                                           // terrace floor above ground (architect: TERRACE LVL +30'-11")
+var PLINTH = 0.6, FLOOR_H = (ROOF - PLINTH) / 2;           // ASSUMED: G+1 with a 0.6 m plinth -> about 4.41 m floor to floor
+var CAB = ROOF + L.cabin_height_m;                         // cabin roof (10 ft above the terrace)
+var SERV = ROOF - 1.0;                                     // ASSUMED: services court slab 1.0 m below the terrace floor
+var PARAPET = L.parapet_h_m_assumed, PT = 0.23;            // 3 ft parapet, 230 mm wall, outside the inner faces
+var TILE = 0.015;                                          // terrace floor tiles
+var PURLIN_D = 0.06, RAFTER_D = 0.08;                      // depths used only to place the members (not shown to the client)
+// outer faces of the house
+var XS = ST[0] - PT, XN = NT[1] + PT, YW = NT[2] - PT, YE = NT[3] + PT, YES = ST[3] + PT, XM = ST[1];
+var CX = (XS + XN) / 2, CY = (YW + YE) / 2;                // model centre (data coords)
+function W(X, Y, h) { return new THREE.Vector3(Y - CY, h || 0, -(X - CX)); }
+
+// ======================================================================= renderer / scene
+var canvas = document.getElementById('c');
+var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: CAPTURE });
+renderer.setPixelRatio(CAPTURE ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+var scene = new THREE.Scene();
+var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 2000);
+
+function skyMesh(radius) {
+  var g = new THREE.SphereGeometry(radius, 48, 24);
+  var pos = g.attributes.position, col = [];
+  var top = new THREE.Color('#4f86cc'), hor = new THREE.Color('#e4ecf2'), gnd = new THREE.Color('#9c977f');
+  for (var i = 0; i < pos.count; i++) {
+    var y = pos.getY(i) / radius, c = new THREE.Color();
+    if (y >= 0) c.copy(hor).lerp(top, Math.pow(Math.min(1, y / 0.9), 0.55));
+    else c.copy(hor).lerp(gnd, Math.min(1, -y * 8));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+}
+scene.add(skyMesh(900));
+(function () {
+  var envScene = new THREE.Scene();
+  envScene.add(skyMesh(50));
+  var pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+})();
+scene.fog = new THREE.Fog('#dfe7ee', 160, 700);
+
+scene.add(new THREE.HemisphereLight('#dceaff', '#8a826c', 0.6));
+var sun = new THREE.DirectionalLight('#fff4e2', 2.5);
+(function () {     // late-morning sun from the south-east (Vadodara ~22°N): az 135°, elevation 50°
+  var az = THREE.MathUtils.degToRad(135), el = THREE.MathUtils.degToRad(50), d = 120;
+  sun.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, -Math.cos(az) * Math.cos(el) * d);
+})();
+sun.castShadow = true;
+sun.shadow.mapSize.set(CAPTURE ? 4096 : 2048, CAPTURE ? 4096 : 2048);
+var sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 20; sc.far = 260;
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun); scene.add(sun.target);
+
+// ======================================================================= procedural textures
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function canvasTex(w, h, draw, rx, ry) {
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  var t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx || 1, ry || 1);
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+// panel face: 6 x 22 half-cut cells (132-cell 625 Wp), only a THIN silver edge line (owner rule: no wide light border)
+var panelTex = canvasTex(240, 504, function (g, w, h) {
+  g.fillStyle = '#121b33'; g.fillRect(0, 0, w, h);
+  var fr = 2; g.strokeStyle = '#b9c0c9'; g.lineWidth = fr * 2; g.strokeRect(0, 0, w, h);
+  var cols = 6, rows = 22, gx = 2, gy = 2, mid = 4, m = fr + 3;
+  var cw = (w - 2 * m - (cols - 1) * gx) / cols, ch = (h - 2 * m - (rows - 1) * gy - mid) / rows;
+  for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) {
+    var x = m + i * (cw + gx), y = m + j * (ch + gy) + (j >= rows / 2 ? mid : 0);
+    var gr = g.createLinearGradient(x, y, x + cw, y + ch);
+    gr.addColorStop(0, '#1a2848'); gr.addColorStop(1, '#0b1226');
+    g.fillStyle = gr; g.fillRect(x, y, cw, ch);
+    g.fillStyle = '#34466b';
+    for (var b = 1; b <= 3; b++) g.fillRect(x + b * cw / 4 - 0.5, y, 1, ch);
+  }
+});
+var groundTex = canvasTex(256, 256, function (g, w, h) {
+  g.fillStyle = '#a7a083'; g.fillRect(0, 0, w, h);
+  var r = mulberry(7);
+  for (var i = 0; i < 3500; i++) { var v = r(); g.fillStyle = v < 0.33 ? '#99936f' : v < 0.66 ? '#b4ac8e' : '#8f9567'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+}, 60, 60);
+var tileTex = canvasTex(64, 64, function (g, w, h) { g.fillStyle = '#d9d4ca'; g.fillRect(0, 0, w, h); g.fillStyle = '#c3bdb2'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }, 1 / 0.6, 1 / 0.6);
+var stoneTex = canvasTex(128, 128, function (g, w, h) {
+  g.fillStyle = '#7d7468'; g.fillRect(0, 0, w, h);
+  var r = mulberry(9), y = 0;
+  while (y < h) { var rh = 10 + r() * 8, x = -r() * 30; while (x < w) { var rw = 26 + r() * 30, v = 100 + r() * 40;
+    g.fillStyle = 'rgb(' + (v + 15 | 0) + ',' + (v + 8 | 0) + ',' + (v | 0) + ')'; g.fillRect(x + 1, y + 1, rw - 2, rh - 2); x += rw; } y += rh; }
+}, 1, 1);
+function stoneMat(w, h) { var t = stoneTex.clone(); t.needsUpdate = true; t.repeat.set(w / 1.2, h / 1.2); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }); }
+
+// ======================================================================= materials
+var M = {
+  glass: new THREE.MeshPhysicalMaterial({ map: panelTex, roughness: 0.3, metalness: 0.0, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.55 }),
+  frame: new THREE.MeshStandardMaterial({ color: '#c7ccd3', metalness: 0.85, roughness: 0.35 }),
+  back:  new THREE.MeshStandardMaterial({ color: '#e8e8e4', roughness: 0.8 }),
+  gi:    new THREE.MeshStandardMaterial({ color: '#b8bec6', metalness: 0.8, roughness: 0.35 }),
+  ground:new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }),
+  trunk: new THREE.MeshStandardMaterial({ color: '#6b4f3a', roughness: 1 }),
+  leaf:  new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }),
+  plaster: new THREE.MeshStandardMaterial({ color: '#f3efe7', roughness: 0.85 }),
+  cream: new THREE.MeshStandardMaterial({ color: '#e9e1d2', roughness: 0.85 }),
+  grey:  new THREE.MeshStandardMaterial({ color: '#8d8f91', roughness: 0.8 }),
+  screed:new THREE.MeshStandardMaterial({ color: '#b9b5ad', roughness: 0.95 }),
+  timber:new THREE.MeshStandardMaterial({ color: '#8a5a34', roughness: 0.7 }),
+  black: new THREE.MeshStandardMaterial({ color: '#1d1f22', roughness: 0.5, metalness: 0.3 }),
+  win:   new THREE.MeshStandardMaterial({ color: '#4a6378', roughness: 0.06, metalness: 0.55, envMapIntensity: 1.6 }),
+  rail:  new THREE.MeshPhysicalMaterial({ color: '#cfe3ea', roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.32, envMapIntensity: 1.2, depthWrite: false }),
+  sky:   new THREE.MeshPhysicalMaterial({ color: '#9fc3d6', roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7, envMapIntensity: 1.3 }),
+  steel: new THREE.MeshStandardMaterial({ color: '#5b6168', metalness: 0.7, roughness: 0.4 }),
+  tile:  new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.9 }),
+  pave:  new THREE.MeshStandardMaterial({ color: '#c9c3b8', roughness: 0.95 }),
+  tank:  new THREE.MeshStandardMaterial({ color: '#1c2433', roughness: 0.55 }),
+  tankLid: new THREE.MeshStandardMaterial({ color: '#1f4f8f', roughness: 0.5 }),
+  unit:  new THREE.MeshStandardMaterial({ color: '#e6e8ea', roughness: 0.6 }),
+  pump:  new THREE.MeshStandardMaterial({ color: '#2a5d9f', roughness: 0.5, metalness: 0.3 }),
+  pad:   new THREE.MeshStandardMaterial({ color: '#c2beb6', roughness: 0.95 }),
+};
+
+function box(w, h, d, mat, cast, recv) {
+  var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.castShadow = cast !== false; m.receiveShadow = recv !== false;
+  return m;
+}
+function tube(points, r, mat) {
+  var path = new THREE.CurvePath();
+  for (var i = 0; i < points.length - 1; i++) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
+  var m = new THREE.Mesh(new THREE.TubeGeometry(path, points.length * 4, r, 8, false), mat);
+  m.castShadow = true; return m;
+}
+// box given in DATA coords: X0..X1 (north), Y0..Y1 (east), h0..h1 (height)
+function dbox(x0, x1, y0, y1, h0, h1, mat) {
+  var b = box(y1 - y0, h1 - h0, x1 - x0, mat); b.position.copy(W((x0 + x1) / 2, (y0 + y1) / 2, (h0 + h1) / 2)); return b;
+}
+// prism from a plan polygon given as [[east, north] ...] (CCW) between heights h0..h1; UVs are metres
+function prismEN(poly, h0, h1, mat, holes) {
+  function pts(p) { return p.map(function (q) { return new THREE.Vector2(q[0] - CY, q[1] - CX); }); }
+  var s = new THREE.Shape(pts(poly));
+  (holes || []).forEach(function (h) { s.holes.push(new THREE.Path(pts(h))); });
+  var g = new THREE.ExtrudeGeometry(s, { depth: h1 - h0, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2);                       // shape (east, north) -> world (x, height, -north)
+  var m = new THREE.Mesh(g, mat); m.position.y = h0; m.castShadow = m.receiveShadow = true; return m;
+}
+function rectEN(r) { return [[r[2], r[0]], [r[3], r[0]], [r[3], r[1]], [r[2], r[1]]]; }   // [X0,X1,Y0,Y1] -> EN polygon
+// offset a CCW orthogonal EN polygon outward by d (negative = inward)
+function offsetPoly(p, d) {
+  var n = p.length, out = [];
+  for (var i = 0; i < n; i++) {
+    var a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n];
+    var e1 = [b[0] - a[0], b[1] - a[1]], e2 = [c[0] - b[0], c[1] - b[1]];
+    var l1 = Math.hypot(e1[0], e1[1]), l2 = Math.hypot(e2[0], e2[1]);
+    var n1 = [e1[1] / l1, -e1[0] / l1], n2 = [e2[1] / l2, -e2[0] / l2], k = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+    out.push([b[0] + d * (n1[0] + n2[0]) / k, b[1] + d * (n1[1] + n2[1]) / k]);
+  }
+  return out;
+}
+
+var site = new THREE.Group(), bos = new THREE.Group();   // bos = GI structure (toggle)
+scene.add(site); scene.add(bos);
+// house outline (outer faces), EN, CCW: south wing (narrow) + the full-width middle and north parts
+var OUT = [[YW, XS], [YES, XS], [YES, XM], [YE, XM], [YE, XN], [YW, XN]];
+
+// ======================================================================= surroundings: plain ground + a few simple trees, well away from the panels
+var TREES = [];
+(function () {
+  var g = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M.ground); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; site.add(g);
+  // paved apron round the house + path to the entrance (south)
+  var ap = dbox(XS - 2.2, XN + 1.2, YW - 1.2, YE + 1.2, 0, 0.03, M.pave); ap.castShadow = false; site.add(ap);
+  var pa = dbox(XS - 16, XS - 2.2, 0.3, 2.6, 0, 0.03, M.pave); pa.castShadow = false; site.add(pa);
+  // [X north, Y east]; all at least ~7 m from the house, trees up to ~6.5 m (terrace at 9.42 m)
+  var spots = [[-21, -8], [9, 23], [-13, 21], [1, 21], [13, 20], [18, 6], [16, -8], [-2, -8.5], [-9, -8]];
+  var r = mulberry(31);
+  var trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.24, 1, 7), M.trunk, spots.length);
+  var leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), M.leaf, spots.length * 2);
+  trunks.castShadow = leaves.castShadow = true;
+  var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3(), col = new THREE.Color();
+  spots.forEach(function (p, k) {
+    var pos = W(p[0], p[1], 0), th = 2.2 + r() * 1.8, cr = 1.5 + r() * 1.1;
+    m4.compose(p3.set(pos.x, th / 2, pos.z), q.identity(), s3.set(1, th, 1)); trunks.setMatrixAt(k, m4);
+    for (var j = 0; j < 2; j++) {
+      q.setFromEuler(new THREE.Euler(r(), r() * 6, r()));
+      m4.compose(p3.set(pos.x + (r() - 0.5) * 1.1, th + cr * (0.55 + j * 0.5), pos.z + (r() - 0.5) * 1.1), q, s3.set(cr * (1 - j * 0.25), cr * 0.8, cr * (1 - j * 0.25)));
+      leaves.setMatrixAt(k * 2 + j, m4); leaves.setColorAt(k * 2 + j, col.setHSL(0.24 + r() * 0.06, 0.38, 0.25 + r() * 0.08));
+    }
+  });
+  site.add(trunks); site.add(leaves); TREES.push(trunks, leaves);
+})();
+
+// ======================================================================= the house: 2-storey bungalow, contemporary look (representative)
+(function () {
+  var g1 = PLINTH, f1 = PLINTH + FLOOR_H;
+  // ---- body: south wing, middle (under cabin / lobby / canopy pocket), lower services court, north block
+  site.add(dbox(XS, XM, YW, YES, 0, ROOF, M.plaster));
+  site.add(dbox(XM, -PT, YW, ST[3], 0, ROOF, M.plaster));
+  site.add(dbox(XM, -PT, ST[3], YE, 0, SERV, M.plaster));
+  site.add(dbox(-PT, XN, YW, YE, 0, ROOF, M.plaster));
+  site.add(prismEN(offsetPoly(OUT, 0.06), 0, PLINTH, M.grey));                       // plinth
+  site.add(prismEN(offsetPoly(OUT, 0.24), f1 - 0.26, f1 - 0.02, M.plaster));         // first-floor slab band
+  site.add(prismEN(offsetPoly(OUT, 0.15), ROOF - 0.26, ROOF - 0.02, M.plaster));     // terrace slab band
+
+  // ---- terrace floors (tiles), canopy pocket, services court screed
+  [NT, ST, [XM + PT, CR[0], MP[2], MP[3]]].forEach(function (r) { var f = prismEN(rectEN(r), ROOF, ROOF + TILE, M.tile); f.castShadow = false; site.add(f); });
+  var sf = dbox(XM + PT, -PT, ST[3], NT[3], SERV, SERV + 0.02, M.screed); sf.castShadow = false; site.add(sf);
+
+  // ---- parapets (3 ft, 230 mm, outside the inner faces) + coping
+  function wall(x0, x1, y0, y1, h0, h1) {
+    site.add(dbox(x0, x1, y0, y1, h0, h1 - 0.05, M.plaster));
+    site.add(dbox(x0 - 0.03, x1 + 0.03, y0 - 0.03, y1 + 0.03, h1 - 0.05, h1, M.grey));
+  }
+  var PH = ROOF + PARAPET;
+  wall(0, XN, YW, 0, ROOF, PH);                         // north terrace, west
+  wall(NT[1], XN, 0, 10.49, ROOF, PH);                  // north terrace, north (solid part)
+  wall(-PT, 0, ST[3], YE, ROOF, PH);                    // north terrace, south (above the services court)
+  wall(XS, ST[0], YW, YES, ROOF, PH);                   // south terrace, south
+  wall(ST[0], XM, YW, ST[2], ROOF, PH);                 // south terrace, west
+  wall(ST[0], XM, ST[3], YES, ROOF, PH);                // south terrace, east
+  wall(XM, XM + PT, ST[2], MP[3], ROOF, PH);            // south terrace, north (beside the canopy pocket)
+  wall(XM, CR[0], YW, ST[2], ROOF, PH);                 // canopy pocket, west
+  wall(XM, XM + PT, ST[3], YE, SERV, ROOF);             // services court, south
+  wall(XM + PT, -PT, NT[3], YE, SERV, ROOF);            // services court, east
+  // glass railing (3 ft) on the north terrace: east edge, and north edge from y 10.49 to the east end
+  function glassRail(x0, x1, y0, y1, alongX) {
+    site.add(dbox(x0, x1, y0, y1, ROOF, ROOF + 0.15, M.plaster));
+    site.add(dbox(x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, ROOF + 0.15, ROOF + 0.17, M.grey));
+    var xm = (x0 + x1) / 2, ym = (y0 + y1) / 2, gl;
+    if (alongX) gl = dbox(x0, x1, ym - 0.006, ym + 0.006, ROOF + 0.17, PH - 0.04, M.rail);
+    else gl = dbox(xm - 0.006, xm + 0.006, y0, y1, ROOF + 0.17, PH - 0.04, M.rail);
+    gl.castShadow = false; site.add(gl);
+    if (alongX) site.add(dbox(x0, x1, ym - 0.025, ym + 0.025, PH - 0.04, PH, M.steel));
+    else site.add(dbox(xm - 0.025, xm + 0.025, y0, y1, PH - 0.04, PH, M.steel));
+    var len = alongX ? x1 - x0 : y1 - y0, n = Math.ceil(len / 1.25);
+    for (var i = 0; i <= n; i++) {
+      var t = (alongX ? x0 : y0) + Math.min(len - 0.02, Math.max(0.02, i * len / n));
+      if (alongX) site.add(dbox(t - 0.02, t + 0.02, ym - 0.02, ym + 0.02, ROOF + 0.17, PH, M.steel));
+      else site.add(dbox(xm - 0.02, xm + 0.02, t - 0.02, t + 0.02, ROOF + 0.17, PH, M.steel));
+    }
+  }
+  glassRail(0, NT[1], NT[3], YE, true);                 // east edge (runs along X)
+  glassRail(NT[1], XN, 10.49, YE, false);               // north edge (runs along Y)
+
+  // ---- staircase cabin + lift lobby (10 ft), RCC canopy over the pocket beside the lobby, stone-clad stair tower on the west
+  site.add(dbox(CR[0], 0, YW, CR[3], ROOF, CAB - 0.15, M.plaster));                  // cabin (stair + lift)
+  site.add(dbox(XM, CR[0], LX[2], LX[3], ROOF, CAB - 0.15, M.plaster));              // lobby extension (same box)
+  site.add(dbox(CR[0], CR[1], YW, CR[3], CAB - 0.15, CAB, M.cream));                 // cabin roof slab (to x 0.125)
+  site.add(dbox(XM, CR[0], LX[2], LX[3], CAB - 0.15, CAB, M.cream));                 // lobby roof slab
+  site.add(dbox(XM - 0.05, CR[0], YW, LX[2], CAB - 0.13, CAB, M.cream));             // mumty projection (thin RCC canopy)
+  site.add(dbox(XM, 0, YW - 0.2, YW, 0, CAB, stoneMat(6.6, CAB)));                   // stone feature tower (west face)
+  // doors: cabin -> north terrace, lobby -> south terrace
+  L.doors.forEach(function (d) {
+    var s = d.x > -1 ? 1 : -1, x = d.x;
+    site.add(dbox(x + (s > 0 ? 0 : -0.06), x + (s > 0 ? 0.06 : 0), d.y0 - 0.06, d.y1 + 0.06, ROOF + TILE, ROOF + 2.26, M.black));
+    site.add(dbox(x + (s > 0 ? 0.02 : -0.08), x + (s > 0 ? 0.08 : -0.02), d.y0, d.y1, ROOF + TILE, ROOF + 2.2, M.timber));
+  });
+  // cat ladder up the cabin's north face to the cabin roof
+  var lx = 0.22, ly = [3.62, 4.08];
+  ly.forEach(function (y) { site.add(dbox(lx - 0.02, lx + 0.02, y - 0.02, y + 0.02, ROOF + TILE, CAB + 0.9, M.gi)); });
+  for (var rr = ROOF + 0.3; rr < CAB + 0.6; rr += 0.3) site.add(dbox(lx - 0.012, lx + 0.012, ly[0], ly[1], rr - 0.012, rr + 0.012, M.gi));
+  [ROOF + 1.0, ROOF + 2.4].forEach(function (h) { ly.forEach(function (y) { site.add(dbox(0, lx, y - 0.015, y + 0.015, h - 0.015, h + 0.015, M.gi)); }); });
+  [CAB - 0.5].forEach(function (h) { ly.forEach(function (y) { site.add(dbox(0, lx, y - 0.015, y + 0.015, h - 0.015, h + 0.015, M.gi)); }); });
+
+  // window on a face. face: 's' (-X), 'n' (+X), 'e' (+Y), 'w' (-Y); a = centre along the face (Y for s/n, X for e/w), at = face coordinate
+  function win(face, a, at, h, w, hh, nosill) {
+    var s = face === 's' ? -1 : face === 'n' ? 1 : 0, e = face === 'e' ? 1 : face === 'w' ? -1 : 0, ns = s !== 0;
+    function pl(off, ww, hh2, th, mat, dh) {
+      var b = ns ? dbox(at + s * off - th / 2, at + s * off + th / 2, a - ww / 2, a + ww / 2, h - hh2 / 2 + (dh || 0), h + hh2 / 2 + (dh || 0), mat)
+                 : dbox(a - ww / 2, a + ww / 2, at + e * off - th / 2, at + e * off + th / 2, h - hh2 / 2 + (dh || 0), h + hh2 / 2 + (dh || 0), mat);
+      site.add(b);
+    }
+    pl(0.03, w + 0.12, hh + 0.12, 0.06, M.black);
+    pl(0.065, w, hh, 0.02, M.win);
+    if (w > 1.5) pl(0.08, 0.05, hh, 0.03, M.black);
+    if (!nosill) pl(0.12, w + 0.2, 0.06, 0.24, M.grey, -hh / 2 - 0.09);   // sill
+  }
+  // vertical timber louvres in front of a face
+  function louvres(face, a0, a1, at, h0, h1) {
+    var n = Math.round((a1 - a0) / 0.32), e = face === 'e' ? 1 : face === 'w' ? -1 : 0, s = face === 's' ? -1 : face === 'n' ? 1 : 0;
+    for (var k = 0; k <= n; k++) {
+      var a = a0 + k * (a1 - a0) / n;
+      if (e) site.add(dbox(a - 0.06, a + 0.06, at + e * 0.24 - 0.04, at + e * 0.24 + 0.04, h0, h1, M.timber));
+      else site.add(dbox(at + s * 0.24 - 0.04, at + s * 0.24 + 0.04, a - 0.06, a + 0.06, h0, h1, M.timber));
+    }
+    if (e) site.add(dbox(a0 - 0.1, a1 + 0.1, at + e * 0.24 - 0.07, at + e * 0.24 + 0.07, h1, h1 + 0.1, M.timber));
+    else site.add(dbox(at + s * 0.24 - 0.07, at + s * 0.24 + 0.07, a0 - 0.1, a1 + 0.1, h1, h1 + 0.1, M.timber));
+  }
+
+  // ---- SOUTH face of the south wing (entrance), X = XS, Y -0.23 .. 7.49
+  site.add(dbox(XS - 0.2, XS, YW, 2.75, 0, PH + 0.02, stoneMat(3, PH)));              // stone feature wall, full height
+  site.add(dbox(XS - 0.27, XS - 0.2, 0.6, 1.95, g1, g1 + 2.85, M.timber));            // entrance door
+  site.add(dbox(XS - 0.29, XS - 0.19, 0.52, 2.03, g1 + 2.85, g1 + 2.95, M.black));
+  site.add(dbox(XS - 1.9, XS - 0.2, YW - 0.25, 3.3, g1 + 3.25, g1 + 3.45, M.plaster));  // cantilever canopy
+  for (var st = 0; st < 3; st++) site.add(dbox(XS - 1.6 + st * 0.35, XS - 0.2, 0.25, 2.3, 0, (st + 1) * PLINTH / 3, M.grey)); // steps
+  win('s', 5.2, XS, g1 + 1.65, 3.8, 3.1, true);                                       // GF glass wall
+  win('s', 1.27, XS - 0.2, f1 + 1.8, 0.8, 2.6);                                       // slit window in the stone wall
+  // FF projecting box window
+  site.add(dbox(XS - 0.7, XS, 3.05, 7.3, f1 + 0.35, f1 + 0.5, M.grey));
+  site.add(dbox(XS - 0.7, XS, 3.05, 7.3, f1 + 3.4, f1 + 3.55, M.grey));
+  site.add(dbox(XS - 0.7, XS, 3.05, 3.2, f1 + 0.5, f1 + 3.4, M.grey));
+  site.add(dbox(XS - 0.7, XS, 7.15, 7.3, f1 + 0.5, f1 + 3.4, M.grey));
+  win('s', 5.175, XS - 0.55, f1 + 1.95, 3.85, 2.85, true);
+
+  // ---- EAST face of the south wing, Y = YES
+  win('e', -11.3, YES, g1 + 1.55, 2.2, 2.1); win('e', -8.2, YES, g1 + 1.55, 2.2, 2.1);
+  win('e', -9.8, YES, f1 + 1.7, 4.6, 2.5);
+  louvres('e', -12.2, -7.4, YES, f1 + 0.35, f1 + 3.3);
+  // ---- SOUTH face of the services / north block (set back), X = XM, Y 7.49 .. 13.18
+  win('s', 10.4, XM, g1 + 1.55, 3.0, 2.1); win('s', 10.4, XM, f1 + 1.6, 3.0, 2.1);
+  // ---- EAST main face, Y = YE, X -6.62 .. 10.14
+  site.add(dbox(-1.0, 0, YE, YE + 0.2, 0, PH + 0.02, stoneMat(1, PH)));               // stone fin at the step
+  win('e', 4.6, YE, g1 + 1.65, 6.0, 3.1, true);
+  win('e', -3.8, YE, g1 + 1.55, 2.4, 2.1); win('e', 8.7, YE, g1 + 1.55, 1.8, 2.1);
+  win('e', 4.8, YE, f1 + 1.75, 4.8, 2.6);
+  louvres('e', 2.2, 7.4, YE, f1 + 0.35, f1 + 3.3);
+  win('e', -3.8, YE, f1 + 1.6, 2.4, 2.1); win('e', 8.9, YE, f1 + 1.6, 1.6, 1.9);
+  // ---- NORTH face, X = XN
+  [g1, f1].forEach(function (h) { win('n', 2.2, XN, h + 1.6, 2.0, 1.8); win('n', 6.5, XN, h + 1.6, 2.6, 1.8); win('n', 10.9, XN, h + 1.6, 2.0, 1.8); });
+  // ---- WEST face, Y = YW (stone tower X -6.62 .. 0 with a tall stair window)
+  [g1, f1].forEach(function (h) { win('w', -11.4, YW, h + 1.6, 1.8, 1.9); win('w', -8.6, YW, h + 1.6, 1.6, 1.9);
+                                  win('w', 2.6, YW, h + 1.6, 1.8, 1.9); win('w', 6.4, YW, h + 1.6, 2.4, 1.9); win('w', 9.2, YW, h + 1.6, 1.0, 1.9); });
+  win('w', -2.6, YW - 0.2, 5.4, 0.9, 7.2, true);
+  // cabin window (stair) towards the services court
+  win('e', -2.6, CR[3], ROOF + 1.9, 1.2, 0.9);
+
+  // ---- north-terrace obstacles: pumps / heat pump zone (concrete pad), Sintex tank, skylights, rainwater outlets
+  var Z = OB.pumps_heat_pump_zone, PAD = ROOF + 0.06;
+  site.add(dbox(Z[0], Z[1], Z[2] + 0.02, Z[3], ROOF + TILE, PAD, M.pad));
+  var T = OB.sintex_tank_1500L, tc = W(T.center[0], T.center[1], 0), tr = T.dia / 2, cylH = T.h - 0.17;
+  var cyl = new THREE.Mesh(new THREE.CylinderGeometry(tr, tr, cylH, 40), M.tank); cyl.position.set(tc.x, PAD + cylH / 2, tc.z); cyl.castShadow = cyl.receiveShadow = true; site.add(cyl);
+  [0.25, 0.5, 0.75].forEach(function (f) { var rg = new THREE.Mesh(new THREE.TorusGeometry(tr, 0.025, 6, 40), M.tank); rg.rotation.x = Math.PI / 2; rg.position.set(tc.x, PAD + cylH * f, tc.z); site.add(rg); });
+  var dome = new THREE.Mesh(new THREE.ConeGeometry(tr, 0.12, 40), M.tank); dome.position.set(tc.x, PAD + cylH + 0.06, tc.z); dome.castShadow = true; site.add(dome);
+  var lid = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 24), M.tankLid); lid.position.set(tc.x, PAD + T.h - 0.025, tc.z); site.add(lid);
+  // heat pump (outdoor unit) + two pumps with GI pipes, all inside the zone
+  site.add(dbox(0.3, 1.3, 2.35, 2.8, PAD + 0.1, PAD + 1.0, M.unit));
+  [[0.35, 0.45], [1.15, 1.25]].forEach(function (f) { site.add(dbox(f[0], f[1], 2.35, 2.8, PAD, PAD + 0.1, M.steel)); });
+  var fan = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), M.black); fan.rotation.y = Math.PI / 2; fan.position.copy(W(0.8, 2.805, PAD + 0.55)); site.add(fan);
+  [[2.2, 2.6, 2.35, 2.65], [2.2, 2.6, 0.25, 0.55]].forEach(function (p) {
+    site.add(dbox(p[0], p[1], p[2], p[3], PAD, PAD + 0.06, M.steel));
+    var mo = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 16), M.pump); mo.rotation.x = Math.PI / 2;
+    mo.position.copy(W((p[0] + p[1]) / 2, (p[2] + p[3]) / 2, PAD + 0.2)); mo.castShadow = true; site.add(mo);
+  });
+  site.add(tube([W(1.33 + tr - 0.05, 1.18, PAD + 0.15), W(2.4, 1.18, PAD + 0.15), W(2.4, 0.55, PAD + 0.15)], 0.025, M.gi));
+  site.add(tube([W(2.4, 1.18, PAD + 0.15), W(2.4, 2.35, PAD + 0.15)], 0.025, M.gi));
+  site.add(tube([W(2.4, 2.5, PAD + 0.2), W(2.4, 3.2, PAD + 0.2), W(0.08, 3.2, PAD + 0.2), W(0.08, 3.2, ROOF + 2.6)], 0.022, M.gi)); // up the cabin wall
+  // skylights: low glazed boxes (~0.45 m)
+  ['skylight_1', 'skylight_2'].forEach(function (k) {
+    var s = OB[k];
+    site.add(dbox(s[0], s[1], s[2], s[3], ROOF, ROOF + 0.3, M.plaster));
+    var gl = dbox(s[0] + 0.06, s[1] - 0.06, s[2] + 0.06, s[3] - 0.06, ROOF + 0.3, ROOF + 0.45, M.sky); site.add(gl);
+    site.add(dbox(s[0] + 0.04, s[1] - 0.04, s[2] + 0.04, s[2] + 0.08, ROOF + 0.45, ROOF + 0.47, M.steel));
+    site.add(dbox(s[0] + 0.04, s[1] - 0.04, s[3] - 0.08, s[3] - 0.04, ROOF + 0.45, ROOF + 0.47, M.steel));
+    site.add(dbox(s[0] + 0.04, s[0] + 0.08, s[2] + 0.04, s[3] - 0.04, ROOF + 0.45, ROOF + 0.47, M.steel));
+    site.add(dbox(s[1] - 0.08, s[1] - 0.04, s[2] + 0.04, s[3] - 0.04, ROOF + 0.45, ROOF + 0.47, M.steel));
+    site.add(dbox((s[0] + s[1]) / 2 - 0.02, (s[0] + s[1]) / 2 + 0.02, s[2] + 0.04, s[3] - 0.04, ROOF + 0.45, ROOF + 0.47, M.steel));
+  });
+  // rainwater outlets: small gratings in the floor
+  OB.rainwater_outlets.forEach(function (o) {
+    var c = dbox(o[0], o[1], o[2], o[3], ROOF + TILE, ROOF + TILE + 0.006, M.grey); c.castShadow = false; site.add(c);
+    var gr = dbox(o[0] + 0.07, o[1] - 0.07, o[2] + 0.07, o[3] - 0.07, ROOF + TILE, ROOF + TILE + 0.01, M.black); gr.castShadow = false; site.add(gr);
+  });
+  // services court: a few AC outdoor units on the lower slab (no panels)
+  [-5.8, -4.6, -3.4, -2.2].forEach(function (x) {
+    site.add(dbox(x, x + 0.85, 12.55, 12.9, SERV + 0.02, SERV + 0.68, M.unit));
+    var f = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), M.black); f.rotation.y = -Math.PI / 2; f.position.copy(W(x + 0.42, 12.545, SERV + 0.36)); site.add(f);
+  });
+  site.add(tube([W(-5.4, 12.85, SERV + 0.7), W(-5.4, 12.85, SERV + 0.9), W(-1.0, 12.85, SERV + 0.9)], 0.02, M.cream));
+})();
+
+// ======================================================================= panels + raised GI structure (three tables)
+var CHECK = { panels: 0, tables: [], legs: 0, legsInside: 0, problems: [] };
+var TBL = [];
+(function () {
+  var sinT = Math.sin(TILT), cosT = Math.cos(TILT), tanT = Math.tan(TILT);
+  var AREA = { 'south terrace': ['south_terrace', ST], 'cabin top': ['cabin_roof', CR], 'north terrace': ['north_terrace', NT] };
+  var EXPECT = { 'south terrace': { n: 10, rows: '5,5', low: 1.0, legs: 6 }, 'cabin top': { n: 12, rows: '6,6', low: 0.4, legs: 6 },
+                 'north terrace': { n: 24, rows: '8,8,8', low: 2.0, legs: 12 } };
+  var total = L.tables.reduce(function (s, t) { return s + t.panels.length; }, 0);
+  var geo = new THREE.BoxGeometry(PNL.w, PNL.t, PNL.l), mats = [M.frame, M.frame, M.glass, M.back, M.frame, M.frame];
+  var mods = new THREE.InstancedMesh(geo, mats, total); mods.castShadow = mods.receiveShadow = true;
+  var q = new THREE.Quaternion().setFromEuler(new THREE.Euler(TILT, 0, 0)), one = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4();
+  var idx = 0, southFacing = 0;
+  // obstacles a leg must not stand on (with its base plate)
+  var RECTS = [['pumps / heat pump zone', OB.pumps_heat_pump_zone], ['skylight 1', OB.skylight_1], ['skylight 2', OB.skylight_2]]
+    .concat(OB.rainwater_outlets.map(function (o, i) { return ['rainwater outlet ' + (i + 1), o]; }));
+  if (EXPECT[L.tables[0].name] === undefined) CHECK.problems.push('unknown table names');
+
+  L.tables.forEach(function (Tb, ti) {
+    var onCabin = Tb.floor_m === 'cabin_roof', base = onCabin ? CAB : ROOF, surf = base + (onCabin ? 0 : TILE);
+    var area = AREA[Tb.name][1], low = Tb.low_edge_above_floor_m;
+    var xs0 = Math.min.apply(null, Tb.panels.map(function (p) { return p.x_south; }));
+    var tall = low >= 1.5, P = tall ? 0.125 : 0.1, C = tall ? 0.05 : 0.04;      // base plate / column half-widths (visual only)
+    function hp(X) { return base + low + (X - xs0) * tanT; }                     // underside of the panel plane at north coordinate X
+    var info = { name: Tb.name, panels: 0, rows: [], legs: 0, legsInside: 0, low: 0, top: 0, base: base, hp: hp, R: [], surf: surf };
+    // ---- panels (portrait: long side down the slope, low edge to the south = -X)
+    Tb.panels.forEach(function (p) {
+      var Xc = p.x_south + p.plan_depth / 2, Yc = p.y0 + p.w / 2;
+      var c = W(Xc, Yc, hp(Xc) + (PNL.t / 2) / cosT);
+      m4.compose(c, q, one); mods.setMatrixAt(idx++, m4);
+      var sEnd = new THREE.Vector3(0, 0, PNL.l / 2).applyMatrix4(m4);          // local +z end of the panel
+      var dataX = CX - sEnd.z;                                                   // back to data X (north)
+      if (dataX < Xc && sEnd.y < c.y) southFacing++;                             // the low end is the south end
+      info.panels++; info.rows[p.row] = (info.rows[p.row] || 0) + 1;
+      var R = info.R[p.row] || (info.R[p.row] = { x0: p.x_south, x1: p.x_south + p.plan_depth, y0: 1e9, y1: -1e9 });
+      R.y0 = Math.min(R.y0, p.y0); R.y1 = Math.max(R.y1, p.y0 + p.w);
+      if (p.x_south < area[0] - 1e-6 || p.x_south + p.plan_depth > area[1] + 1e-6 || p.y0 < area[2] - 1e-6 || p.y0 + p.w > area[3] + 1e-6)
+        CHECK.problems.push(Tb.name + ': panel outside its area at x ' + p.x_south + ', y ' + p.y0);
+    });
+    info.low = hp(xs0) - base;
+    info.top = Math.max.apply(null, info.R.map(function (R) { return hp(R.x1); })) + PNL.t - base;
+
+    // ---- frames: one per leg line (constant Y); a rafter down the slope under all rows, one column under each row
+    var frames = {};
+    Tb.legs.forEach(function (g) { (frames[g.y] = frames[g.y] || { y: g.y, legs: [] }).legs.push(g); });
+    var fys = Object.keys(frames).map(Number).sort(function (a, b) { return a - b; });
+    function rafU(X) { return hp(X) - PURLIN_D - RAFTER_D / cosT; }              // underside of the rafter at X
+    function plate(x, y) {
+      bos.add(dbox(x - P, x + P, y - P, y + P, surf, surf + 0.012, M.gi));
+      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (s) {      // anchor bolts
+        var b = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 6), M.black);
+        b.position.copy(W(x + s[0] * (P - 0.03), y + s[1] * (P - 0.03), surf + 0.025)); bos.add(b);
+      });
+    }
+    fys.forEach(function (fy, fi) {
+      var F = frames[fy], rows = F.legs.map(function (g) { return g.row; });
+      if (rows.slice().sort().join() !== info.R.map(function (_, i) { return i; }).join()) CHECK.problems.push(Tb.name + ': frame at y ' + fy + ' does not have one column under each row');
+      var xa = Math.min.apply(null, rows.map(function (r) { return info.R[r].x0; })) + 0.06;
+      var xb = Math.max.apply(null, rows.map(function (r) { return info.R[r].x1; })) - 0.06;
+      var xm = (xa + xb) / 2, len = (xb - xa) / cosT;
+      var raf = box(tall ? 0.06 : 0.05, RAFTER_D, len, M.gi);
+      raf.rotation.x = TILT; raf.position.copy(W(xm, fy, hp(xm) - PURLIN_D - (RAFTER_D / 2) / cosT)); bos.add(raf);
+      var legs = F.legs.slice().sort(function (a, b) { return a.x - b.x; });
+      legs.forEach(function (g) {
+        var top = rafU(g.x);
+        bos.add(dbox(g.x - C, g.x + C, g.y - C, g.y + C, surf + 0.012, top, M.gi));
+        plate(g.x, g.y);
+        if (top - surf > 0.8) [-0.55, 0.55].forEach(function (dx) {            // knee braces column -> rafter, up and down the slope
+          var xr = g.x + dx; if (xr < xa + 0.05 || xr > xb - 0.05) return;
+          bos.add(tube([W(g.x, g.y, top - 0.45), W(xr, g.y, rafU(xr) - 0.01)], 0.018, M.gi));
+        });
+        // ---- checks for this leg
+        info.legs++; CHECK.legs++;
+        var inside = g.x - P >= area[0] - 1e-6 && g.x + P <= area[1] + 1e-6 && g.y - P >= area[2] - 1e-6 && g.y + P <= area[3] + 1e-6;
+        if (inside) { info.legsInside++; CHECK.legsInside++; } else CHECK.problems.push(Tb.name + ': leg outside its ' + AREA[Tb.name][0] + ' at x ' + g.x + ', y ' + g.y);
+        RECTS.forEach(function (o) { var r = o[1]; if (g.x + P > r[0] && g.x - P < r[1] && g.y + P > r[2] && g.y - P < r[3] && !onCabin) CHECK.problems.push(Tb.name + ': leg on the ' + o[0] + ' at x ' + g.x + ', y ' + g.y); });
+        var tk = OB.sintex_tank_1500L;
+        if (!onCabin && Math.hypot(g.x - tk.center[0], g.y - tk.center[1]) < tk.dia / 2 + P * Math.SQRT2) CHECK.problems.push(Tb.name + ': leg on the water tank at x ' + g.x);
+        var R = info.R[g.row];
+        if (Math.abs(g.x - (R.x0 + R.x1) / 2) > 0.3) CHECK.problems.push(Tb.name + ': leg not under its row at x ' + g.x);
+        if (g.y < R.y0 || g.y > R.y1) CHECK.problems.push(Tb.name + ': leg beyond the row ends at y ' + g.y);
+      });
+    });
+    // v1.1 (owner): no cross bracing or ties - only for large systems / apartments with high wind load
+    // ---- purlins: along each row, under the top and bottom edge of the panels (sit on the rafters)
+    info.R.forEach(function (R) {
+      [R.x0 + 0.2, R.x1 - 0.2].forEach(function (X) {
+        bos.add(dbox(X - 0.025, X + 0.025, R.y0 + 0.03, R.y1 - 0.03, hp(X) - PURLIN_D, hp(X) - 0.004, M.gi));
+      });
+    });
+    // ---- rafter spacing 2.5-3 m (owner, v1.1)
+    for (var k = 1; k < fys.length; k++) { var sp = fys[k] - fys[k - 1]; if (sp < 2.5 - 1e-3 || sp > 3.0 + 1e-3) CHECK.problems.push(Tb.name + ': rafters ' + sp.toFixed(2) + ' m apart'); }
+    var E = EXPECT[Tb.name];
+    if (info.panels !== E.n || info.rows.join() !== E.rows) CHECK.problems.push(Tb.name + ': panels ' + info.panels + ' rows ' + info.rows.join('/'));
+    if (info.legs !== E.legs || info.legsInside !== E.legs) CHECK.problems.push(Tb.name + ': legs ' + info.legs + ', inside ' + info.legsInside);
+    if (Math.abs(info.low - E.low) > 0.005) CHECK.problems.push(Tb.name + ': lowest edge ' + info.low.toFixed(3));
+    CHECK.panels += info.panels;
+    CHECK.tables.push({ name: info.name, panels: info.panels, rows: info.rows.join('/'), legs: info.legs, legsInside: info.legsInside,
+                        lowEdge: +info.low.toFixed(3), topEdge: +info.top.toFixed(2), on: onCabin ? 'cabin roof' : 'terrace' });
+    TBL.push(info);
+  });
+  site.add(mods);
+  CHECK.southFacing = southFacing;
+  if (CHECK.panels !== 46 || southFacing !== 46) CHECK.problems.push('panels ' + CHECK.panels + ', south-facing ' + southFacing);
+  if (CHECK.problems.length) console.error('LAYOUT CHECK: ' + CHECK.problems.join('; '));
+})();
+
+// ======================================================================= labels
+function tblLbl(ti, dh) { var I = TBL[ti], R0 = I.R[0], R1 = I.R[I.R.length - 1], X = (R0.x0 + R1.x1) / 2; return W(X, (R0.y0 + R0.y1) / 2, I.hp(X) + (dh || 0.35)); }
+var LABELS = {
+  south:  { p: tblLbl(0), t: 'South terrace', s: '2 rows × 5 · lowest edge 1.0 m' },
+  cabin:  { p: tblLbl(1), t: 'Cabin top', s: '2 rows × 6 · 0.4 m structure on the cabin roof' },
+  north:  { p: tblLbl(2), t: 'North terrace', s: '3 rows × 8 · lowest edge 2.0 m' },
+  tank:   { p: W(1.33, 1.18, ROOF + 1.6), t: 'Water tank', s: 'Pumps + heat pump kept clear' },
+  sky:    { p: W(5.7, 2.55, ROOF + 0.6), t: 'Skylights', s: 'Kept clear' },
+  serv:   { p: W(-3.4, 10.2, SERV + 0.5), t: 'Services court', s: 'Lower level · no panels' },
+  walkN:  { p: W(1.3, 8.6, ROOF + 0.25), t: 'Walkway for cleaning', s: 'From the cabin door' },
+  cols:   { p: W(3.9015, 8.046, ROOF + 1.2), t: 'One column under each row', s: 'Rafters 2.5–3 m apart · base plate under every column' },
+  low2:   { p: W(2.75, 11.0, ROOF + 2.0), t: 'Lowest edge 2.0 m', s: 'Clears the cabin’s winter shadow' },
+  lowS:   { p: W(-12.65, 6.6, ROOF + 1.05), t: 'Lowest edge 1.0 m', s: 'Above the terrace floor' },
+  cabinH: { p: W(-0.9, 7.3, CAB - 0.6), t: 'Staircase cabin', s: '10 ft above the terrace' },
+  entry:  { p: W(XS - 0.3, 1.27, PLINTH + 3.6), t: 'Entrance', s: 'South side' },
+};
+var labelBox = document.getElementById('labels');
+Object.keys(LABELS).forEach(function (k) {
+  var d = document.createElement('div'); d.className = 'lbl';
+  d.innerHTML = LABELS[k].t + (LABELS[k].s ? '<small>' + LABELS[k].s + '</small>' : '');
+  labelBox.appendChild(d); LABELS[k].el = d;
+});
+var labelsOn = true, visibleLabels = null;
+var tmpV = new THREE.Vector3();
+function updateLabels() {
+  var w = canvas.clientWidth, h = canvas.clientHeight;
+  Object.keys(LABELS).forEach(function (k) {
+    var Lb = LABELS[k], show = labelsOn && (!visibleLabels || visibleLabels.indexOf(k) >= 0);
+    if (show) {
+      tmpV.copy(Lb.p).project(camera);
+      show = tmpV.z < 1 && Math.abs(tmpV.x) < 0.95 && Math.abs(tmpV.y) < 0.92 && camera.position.distanceTo(Lb.p) < 160;
+      if (show) { Lb.el.style.left = ((tmpV.x + 1) / 2 * w) + 'px'; Lb.el.style.top = ((1 - tmpV.y) / 2 * h - 14) + 'px'; }
+    }
+    Lb.el.style.display = show ? 'block' : 'none';
+  });
+}
+
+// ======================================================================= compass
+var needle = document.getElementById('needle'), nlabel = document.getElementById('nlabel');
+var cTarget = new THREE.Vector3();
+function updateCompass() {
+  // screen-up = the camera's forward direction on the ground (or its up vector when looking straight down)
+  var f = new THREE.Vector3(); camera.getWorldDirection(f);
+  if (Math.hypot(f.x, f.z) < 1e-3) f.copy(camera.up).applyQuaternion(camera.quaternion);
+  var ang = Math.atan2(-f.x, -f.z);                       // angle of north (-z) from screen-up, clockwise positive
+  if (!isFinite(ang)) ang = 0;
+  needle.setAttribute('transform', 'rotate(' + (ang * 180 / Math.PI).toFixed(1) + ')');
+  nlabel.setAttribute('x', (Math.sin(ang) * 39).toFixed(1)); nlabel.setAttribute('y', (-Math.cos(ang) * 39).toFixed(1));
+}
+var capEl = document.getElementById('caption'), capT = capEl.querySelector('.t'), capS = capEl.querySelector('.s');
+function setCaption(t, s) { capT.textContent = t || ''; capS.textContent = s || ''; capEl.style.opacity = t ? 1 : 0; }
+
+// ======================================================================= views (stills + buttons). Given in DATA coords (X north, Y east, h)
+function V(X, Y, h) { return W(X, Y, h).toArray(); }
+var TITLE = 'Satyen Gandhi residence, Vadodara — 28.75 kWp';
+var VIEWS = {
+  aerialse:  { file: '01 aerial south-east', p: V(-30, 30, 30), t: V(-1.2, 6.2, 8.4), cap: [TITLE, 'Aerial view from the south-east · 46 panels on three tables, all facing south at 10°'], lab: ['south', 'cabin', 'north'] },
+  aerialsw:  { file: '02 aerial south-west', p: V(-31, -19, 29), t: V(-1.2, 6.6, 8.4), cap: [TITLE, 'Aerial view from the south-west · south terrace, cabin top and north terrace'], lab: ['south', 'cabin', 'north'] },
+  aerialnw:  { file: '03 aerial north-west', p: V(27, -20, 29), t: V(-1.5, 6.4, 8.6), cap: [TITLE, 'Aerial view from the north-west · north table runs up to the north parapet'], lab: ['north', 'cabin', 'tank'] },
+  top:       { file: '04 top view', p: V(CX - 0.4, CY - 2.3, ROOF + 64), t: V(CX, CY - 2.3, ROOF), fov: 30, cap: ['Top view · north ↑', 'South terrace 10 · cabin top 12 · north terrace 24 = 46 × 625 Wp = 28.75 kWp'], lab: ['south', 'cabin', 'north', 'tank', 'sky', 'serv'] },
+  cabin:     { file: '05 cabin top close-up', p: V(-13.5, 14, CAB + 8), t: V(-2.5, 3.8, CAB + 0.2), fov: 44, cap: ['Cabin top · 12 panels', 'Two rows on a 0.4 m structure on the staircase cabin roof (10 ft above the terrace), facing south'], lab: ['cabin', 'cabinH'] },
+  north:     { file: '06 north terrace close-up', p: V(-4.5, 19.5, ROOF + 6.2), t: V(5.2, 7.6, ROOF + 1.4), fov: 48, cap: ['North terrace · 24 panels raised 2 m', 'Three rows at 10°, lowest edge 2.0 m above the terrace to clear the cabin’s winter shadow · 4 rafters, 3 legs each'], lab: ['north', 'low2', 'walkN'] },
+  structure: { file: '07 structure under the north terrace panels', p: V(-2.2, 14.6, ROOF + 1.7), t: V(6.0, 7.5, ROOF + 1.4), fov: 55, cap: ['Structure · under the north-terrace panels', 'One column under each panel row, rafters 2.5–3 m apart, purlins under the top and bottom edge, base plate under every column'], lab: ['cols'] },
+  southt:    { file: '08 south terrace panels', p: V(-18.5, 12.5, ROOF + 5.6), t: V(-9.8, 3.4, ROOF + 0.9), fov: 46, cap: ['South terrace · 10 panels', 'Two rows, lowest edge 1.0 m above the terrace floor, tilted 10° to the south · walkway to the lobby door'], lab: ['south', 'lowS'] },
+  approach:  { file: '09 approach from the south', p: V(-33, 13, 1.6), t: V(-8, 4.5, 6.4), fov: 50, cap: ['Approach from the south at eye level', 'Entrance on the south · the panels sit low behind the parapets and on the cabin'], lab: ['entry'] },
+};
+
+// ======================================================================= orbit controls (mouse + touch)
+var ctl = { target: new THREE.Vector3(0, 8, 0), r: 70, th: 0.8, ph: 1.0 };
+function setFrom(pos, tg) {
+  ctl.target.copy(tg);
+  var d = pos.clone().sub(tg); ctl.r = d.length();
+  ctl.ph = Math.acos(Math.max(-1, Math.min(1, d.y / ctl.r))); ctl.th = Math.atan2(d.x, d.z);
+}
+function applyCtl() {
+  ctl.ph = Math.max(0.02, Math.min(1.54, ctl.ph)); ctl.r = Math.max(2.5, Math.min(260, ctl.r));
+  var s = Math.sin(ctl.ph);
+  camera.position.set(ctl.target.x + ctl.r * s * Math.sin(ctl.th), ctl.target.y + ctl.r * Math.cos(ctl.ph), ctl.target.z + ctl.r * s * Math.cos(ctl.th));
+  if (camera.position.y < 0.6) camera.position.y = 0.6;
+  camera.lookAt(ctl.target);
+  cTarget.copy(ctl.target);
+}
+var anim = null;
+if (!CAPTURE) {
+  var ptrs = {}, last = null;
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  canvas.addEventListener('pointerdown', function (e) { anim = null; canvas.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }; last = null; });
+  canvas.addEventListener('pointerup', function (e) { delete ptrs[e.pointerId]; last = null; });
+  canvas.addEventListener('pointercancel', function (e) { delete ptrs[e.pointerId]; last = null; });
+  canvas.addEventListener('pointermove', function (e) {
+    var p = ptrs[e.pointerId]; if (!p) return;
+    var ids = Object.keys(ptrs), dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (ids.length === 1) {
+      if (p.b === 2 || p.sh) pan(dx, dy); else { ctl.th -= dx * 0.006; ctl.ph -= dy * 0.006; }
+    } else if (ids.length === 2) {
+      var o = ptrs[ids[0] == e.pointerId ? ids[1] : ids[0]];
+      var dist = Math.hypot(e.clientX - o.x, e.clientY - o.y), mid = { x: (e.clientX + o.x) / 2, y: (e.clientY + o.y) / 2 };
+      if (last) { ctl.r *= last.d / dist; pan(mid.x - last.m.x, mid.y - last.m.y); }
+      last = { d: dist, m: mid };
+    }
+    p.x = e.clientX; p.y = e.clientY;
+  });
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); anim = null; ctl.r *= Math.exp(e.deltaY * 0.0012); }, { passive: false });
+}
+function pan(dx, dy) {
+  var k = ctl.r * 0.0016, right = new THREE.Vector3(), fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd); right.crossVectors(fwd, camera.up).normalize();
+  fwd.y = 0; fwd.normalize();
+  ctl.target.addScaledVector(right, -dx * k).addScaledVector(fwd, dy * k);
+}
+function setFov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function showTrees(on) { TREES.forEach(function (t) { t.visible = on; }); }
+function flyTo(name) {
+  var v = VIEWS[name]; setFov(v.fov || 42); showTrees(!v.notrees);
+  anim = { from: { p: camera.position.clone(), g: ctl.target.clone() }, to: { p: new THREE.Vector3().fromArray(v.p), g: new THREE.Vector3().fromArray(v.t) }, t0: performance.now(), dur: 1400 };
+  setCaption(v.cap[0], v.cap[1]); visibleLabels = v.lab || null;
+}
+
+function resize() {
+  var w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+function setCam(p, g) { camera.position.copy(p); camera.lookAt(g); cTarget.copy(g); }
+function renderNow() { camera.updateMatrixWorld(); updateLabels(); updateCompass(); renderer.render(scene, camera); }
+
+// capture hooks (render.mjs)
+window.__nrg3d = {
+  version: VERSION, views: Object.keys(VIEWS), files: Object.keys(VIEWS).map(function (k) { return VIEWS[k].file; }), check: CHECK,
+  view: function (name) { var v = VIEWS[name]; setFov(v.fov || 42); showTrees(!v.notrees); setCam(new THREE.Vector3().fromArray(v.p), new THREE.Vector3().fromArray(v.t)); setCaption(v.cap[0], v.cap[1]); visibleLabels = v.lab || []; renderNow(); return true; },
+};
+
+if (CAPTURE) {
+  window.__nrg3d.view('aerialse');
+} else {
+  setFrom(new THREE.Vector3().fromArray(VIEWS.aerialse.p), new THREE.Vector3().fromArray(VIEWS.aerialse.t));
+  setCaption(VIEWS.aerialse.cap[0], 'Drag to look around · buttons for the views');
+  visibleLabels = VIEWS.aerialse.lab;
+  document.querySelectorAll('[data-view]').forEach(function (b) { b.addEventListener('click', function () { flyTo(b.dataset.view); }); });
+  document.getElementById('tgLabels').addEventListener('click', function () { labelsOn = !labelsOn; this.classList.toggle('on', labelsOn); });
+  document.getElementById('tgBos').addEventListener('click', function () { bos.visible = !bos.visible; this.classList.toggle('on', bos.visible); });
+  (function loop(now) {
+    if (anim) {
+      var u = Math.min(1, (now - anim.t0) / anim.dur), e = u * u * (3 - 2 * u);
+      setFrom(anim.from.p.clone().lerp(anim.to.p, e), anim.from.g.clone().lerp(anim.to.g, e)); if (u >= 1) anim = null;
+    }
+    applyCtl();
+    renderNow();
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+})();
+</script>
+</body>
+</html>
