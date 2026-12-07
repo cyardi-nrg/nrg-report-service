@@ -1,14 +1,16 @@
 <!doctype html>
 <!--
   Satyen Gandhi residence, Vadodara — 46 x 625 Wp = 28.75 kWp — 3D viewer
-  Version: v1.0 (2026-12-07) · NRG Technologists
+  Version: v1.1 (2026-12-07) · NRG Technologists — v1.1 (owner): rafters 2.5-3 m apart (north terrace 4 rafters x 3 legs),
+           no cross bracing (only for large systems / apartments with high wind load); layout data v1.6.
+  v1.0 (2026-12-07)
   Framework: copied from ../manish-pagar (viewer v1.0); only the house look (plaster, stone feature tower, glass,
              timber louvres, box window) and the overlay / structure / check code are reused.
-  Design: approved 2D layout v1.5 (625 Wp x 46), inlined by build.mjs from "src/Satyen Gandhi - layout v1.5.json" (LAYOUT).
+  Design: approved 2D layout v1.6 (625 Wp x 46), inlined by build.mjs from "src/Satyen Gandhi - layout v1.6.json" (LAYOUT).
           DATA FRAME: X = NORTH, Y = EAST (metres, architect's plan: south on the left). three.js: x = east, z = south.
           Mapping W(X, Y, h) = (Y - CY, h, -(X - CX)), so data +X (north) = three.js -z. Panels tilt down to -X (south).
   Tables: south terrace 2 x 5 (lowest edge 1.0 m above the terrace floor), cabin top 2 x 6 (0.4 m above the cabin roof),
-          north terrace 3 x 8 (lowest edge 2.0 m, braced). One column under each panel row, frames at the legs in the data,
+          north terrace 3 x 8 (lowest edge 2.0 m). One column under each panel row, frames at the legs in the data,
           purlins under the top and bottom edge of every row, base plate under every column.
           Every leg is checked to stand inside its terrace / on the cabin roof and clear of the tank, pumps, skylights and
           rainwater outlets before rendering (render.mjs refuses to render if the check fails).
@@ -23,7 +25,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Satyen Gandhi 3D v1.0</title>
+<title>Satyen Gandhi 3D v1.1</title>
 <style>
   :root { --ink:#0f172a; --muted:#475569; --accent:#f59e0b; --panel:#ffffffee; --line:#e2e8f0; }
   * { box-sizing:border-box; }
@@ -96,7 +98,7 @@
     </g>
     <text id="nlabel" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="800" fill="#0f172a">N</text>
   </svg>
-  <div id="note">Concept visualisation · sizes from the architect's plan; house facade representative — verify on site · v1.0</div>
+  <div id="note">Concept visualisation · sizes from the architect's plan; house facade representative — verify on site · v1.1</div>
 </div>
 
 <div id="ui">
@@ -118,13 +120,13 @@
 <script>
 (function () {
 'use strict';
-var VERSION = 'v1.0';
+var VERSION = 'v1.1';
 var Q = new URLSearchParams(location.search);
 var CAPTURE = Q.has('capture');
 if (CAPTURE) document.body.classList.add('capture');
 
 // ======================================================================= site data (metres)
-var L = /*__LAYOUT__*/;                                   // approved 2D layout v1.5 (do not edit here; edit the JSON)
+var L = /*__LAYOUT__*/;                                   // approved 2D layout v1.6 (do not edit here; edit the JSON)
 var A = L.areas, OB = L.obstacles, PNL = L.panel;
 // DATA FRAME: X = north, Y = east. Areas are [X0, X1, Y0, Y1] = inner (usable) faces.
 var NT = A.north_terrace, ST = A.south_terrace, CR = A.cabin_roof, LX = A.lobby_extension, MP = A.mumty_projection_overhead_at_cabin_height;
@@ -509,8 +511,8 @@ var TBL = [];
 (function () {
   var sinT = Math.sin(TILT), cosT = Math.cos(TILT), tanT = Math.tan(TILT);
   var AREA = { 'south terrace': ['south_terrace', ST], 'cabin top': ['cabin_roof', CR], 'north terrace': ['north_terrace', NT] };
-  var EXPECT = { 'south terrace': { n: 10, rows: '5,5', low: 1.0, legs: 6 }, 'cabin top': { n: 12, rows: '6,6', low: 0.4, legs: 8 },
-                 'north terrace': { n: 24, rows: '8,8,8', low: 2.0, legs: 15 } };
+  var EXPECT = { 'south terrace': { n: 10, rows: '5,5', low: 1.0, legs: 6 }, 'cabin top': { n: 12, rows: '6,6', low: 0.4, legs: 6 },
+                 'north terrace': { n: 24, rows: '8,8,8', low: 2.0, legs: 12 } };
   var total = L.tables.reduce(function (s, t) { return s + t.panels.length; }, 0);
   var geo = new THREE.BoxGeometry(PNL.w, PNL.t, PNL.l), mats = [M.frame, M.frame, M.glass, M.back, M.frame, M.frame];
   var mods = new THREE.InstancedMesh(geo, mats, total); mods.castShadow = mods.receiveShadow = true;
@@ -585,32 +587,16 @@ var TBL = [];
         if (Math.abs(g.x - (R.x0 + R.x1) / 2) > 0.3) CHECK.problems.push(Tb.name + ': leg not under its row at x ' + g.x);
         if (g.y < R.y0 || g.y > R.y1) CHECK.problems.push(Tb.name + ': leg beyond the row ends at y ' + g.y);
       });
-      // ---- tall (2 m) table: X-bracing between the columns of each frame
-      if (tall) for (var i = 1; i < legs.length; i++) {
-        var a = legs[i - 1], b = legs[i];
-        bos.add(tube([W(a.x, fy, surf + 0.3), W(b.x, fy, rafU(b.x) - 0.3)], 0.022, M.gi));
-        bos.add(tube([W(b.x, fy, surf + 0.3), W(a.x, fy, rafU(a.x) - 0.3)], 0.022, M.gi));
-      }
     });
-    // ---- tall table: longitudinal X-bracing in the two end bays of every column line + a tie along each column line
-    if (tall) info.R.forEach(function (R, r) {
-      var xs = Tb.legs.filter(function (g) { return g.row === r; }), x = xs[0].x, top = rafU(x);
-      [[0, 1], [fys.length - 2, fys.length - 1]].forEach(function (bay) {
-        var y0 = fys[bay[0]], y1 = fys[bay[1]];
-        bos.add(tube([W(x, y0, surf + 0.3), W(x, y1, top - 0.25)], 0.022, M.gi));
-        bos.add(tube([W(x, y1, surf + 0.3), W(x, y0, top - 0.25)], 0.022, M.gi));
-      });
-      var th = top - 0.22;
-      bos.add(dbox(x - 0.025, x + 0.025, fys[0], fys[fys.length - 1], th - 0.05, th, M.gi));
-    });
+    // v1.1 (owner): no cross bracing or ties - only for large systems / apartments with high wind load
     // ---- purlins: along each row, under the top and bottom edge of the panels (sit on the rafters)
     info.R.forEach(function (R) {
       [R.x0 + 0.2, R.x1 - 0.2].forEach(function (X) {
         bos.add(dbox(X - 0.025, X + 0.025, R.y0 + 0.03, R.y1 - 0.03, hp(X) - PURLIN_D, hp(X) - 0.004, M.gi));
       });
     });
-    // ---- frame spacing (<= 2.8 m)
-    for (var k = 1; k < fys.length; k++) if (fys[k] - fys[k - 1] > 2.8 + 1e-6) CHECK.problems.push(Tb.name + ': frames ' + (fys[k] - fys[k - 1]).toFixed(2) + ' m apart');
+    // ---- rafter spacing 2.5-3 m (owner, v1.1)
+    for (var k = 1; k < fys.length; k++) { var sp = fys[k] - fys[k - 1]; if (sp < 2.5 - 1e-3 || sp > 3.0 + 1e-3) CHECK.problems.push(Tb.name + ': rafters ' + sp.toFixed(2) + ' m apart'); }
     var E = EXPECT[Tb.name];
     if (info.panels !== E.n || info.rows.join() !== E.rows) CHECK.problems.push(Tb.name + ': panels ' + info.panels + ' rows ' + info.rows.join('/'));
     if (info.legs !== E.legs || info.legsInside !== E.legs) CHECK.problems.push(Tb.name + ': legs ' + info.legs + ', inside ' + info.legsInside);
@@ -636,7 +622,7 @@ var LABELS = {
   sky:    { p: W(5.7, 2.55, ROOF + 0.6), t: 'Skylights', s: 'Kept clear' },
   serv:   { p: W(-3.4, 10.2, SERV + 0.5), t: 'Services court', s: 'Lower level · no panels' },
   walkN:  { p: W(1.3, 8.6, ROOF + 0.25), t: 'Walkway for cleaning', s: 'From the cabin door' },
-  cols:   { p: W(3.9015, 8.046, ROOF + 1.2), t: 'One column under each row', s: 'Braced frames · base plate under every column' },
+  cols:   { p: W(3.9015, 8.046, ROOF + 1.2), t: 'One column under each row', s: 'Rafters 2.5–3 m apart · base plate under every column' },
   low2:   { p: W(2.75, 11.0, ROOF + 2.0), t: 'Lowest edge 2.0 m', s: 'Clears the cabin’s winter shadow' },
   lowS:   { p: W(-12.65, 6.6, ROOF + 1.05), t: 'Lowest edge 1.0 m', s: 'Above the terrace floor' },
   cabinH: { p: W(-0.9, 7.3, CAB - 0.6), t: 'Staircase cabin', s: '10 ft above the terrace' },
@@ -687,8 +673,8 @@ var VIEWS = {
   aerialnw:  { file: '03 aerial north-west', p: V(27, -20, 29), t: V(-1.5, 6.4, 8.6), cap: [TITLE, 'Aerial view from the north-west · north table runs up to the north parapet'], lab: ['north', 'cabin', 'tank'] },
   top:       { file: '04 top view', p: V(CX - 0.4, CY - 2.3, ROOF + 64), t: V(CX, CY - 2.3, ROOF), fov: 30, cap: ['Top view · north ↑', 'South terrace 10 · cabin top 12 · north terrace 24 = 46 × 625 Wp = 28.75 kWp'], lab: ['south', 'cabin', 'north', 'tank', 'sky', 'serv'] },
   cabin:     { file: '05 cabin top close-up', p: V(-13.5, 14, CAB + 8), t: V(-2.5, 3.8, CAB + 0.2), fov: 44, cap: ['Cabin top · 12 panels', 'Two rows on a 0.4 m structure on the staircase cabin roof (10 ft above the terrace), facing south'], lab: ['cabin', 'cabinH'] },
-  north:     { file: '06 north terrace close-up', p: V(-4.5, 19.5, ROOF + 6.2), t: V(5.2, 7.6, ROOF + 1.4), fov: 48, cap: ['North terrace · 24 panels raised 2 m', 'Three rows at 10°, lowest edge 2.0 m above the terrace to clear the cabin’s winter shadow · braced GI frames'], lab: ['north', 'low2', 'walkN'] },
-  structure: { file: '07 structure under the north terrace panels', p: V(-2.2, 14.6, ROOF + 1.7), t: V(6.0, 7.5, ROOF + 1.4), fov: 55, cap: ['Structure · under the north-terrace panels', 'One column under each panel row, braced frames, purlins under the top and bottom edge, base plate under every column'], lab: ['cols'] },
+  north:     { file: '06 north terrace close-up', p: V(-4.5, 19.5, ROOF + 6.2), t: V(5.2, 7.6, ROOF + 1.4), fov: 48, cap: ['North terrace · 24 panels raised 2 m', 'Three rows at 10°, lowest edge 2.0 m above the terrace to clear the cabin’s winter shadow · 4 rafters, 3 legs each'], lab: ['north', 'low2', 'walkN'] },
+  structure: { file: '07 structure under the north terrace panels', p: V(-2.2, 14.6, ROOF + 1.7), t: V(6.0, 7.5, ROOF + 1.4), fov: 55, cap: ['Structure · under the north-terrace panels', 'One column under each panel row, rafters 2.5–3 m apart, purlins under the top and bottom edge, base plate under every column'], lab: ['cols'] },
   southt:    { file: '08 south terrace panels', p: V(-18.5, 12.5, ROOF + 5.6), t: V(-9.8, 3.4, ROOF + 0.9), fov: 46, cap: ['South terrace · 10 panels', 'Two rows, lowest edge 1.0 m above the terrace floor, tilted 10° to the south · walkway to the lobby door'], lab: ['south', 'lowS'] },
   approach:  { file: '09 approach from the south', p: V(-33, 13, 1.6), t: V(-8, 4.5, 6.4), fov: 50, cap: ['Approach from the south at eye level', 'Entrance on the south · the panels sit low behind the parapets and on the cabin'], lab: ['entry'] },
 };

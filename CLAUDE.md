@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.17, 2026-11-30)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.18, 2026-12-07)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -6,8 +6,10 @@ The owner is not a coder. These rules come from the owner's corrections on real 
 ## Raised GI structure on flat terraces (2D, 3D views, videos)
 - **One column under each panel row**, never one under each panel. A 2-row table has 2 columns per frame;
   a 3-row table has 3 columns per frame.
-- **One frame (a rafter down the slope plus its columns) for every ~2.5 panels** along a table, about 2.8 m
-  for 620–625 Wp portrait panels. Never one rafter or one leg per panel column.
+- **Rafters 2.5–3 m apart** along a table (owner, 2026-12-07) — never closer, never wider; one leg per row on each
+  rafter (e.g. a 3-row table of 8 panels = 4 rafters x 3 legs). Never one rafter or one leg per panel column.
+- **No cross bracing / X-bracing / ties** (owner, 2026-12-07) — only on large systems or apartment towers with high
+  wind load. A short knee brace at the column head is fine.
 - Purlins run along the rows under the top and bottom edge of the panels; base plate under every column.
 - Each table gets its own frames. Never join two separate tables into one frame.
 - **Every leg stands inside the terrace** (owner, 2026-11-30): where panels overhang the parapet, the end frames move in

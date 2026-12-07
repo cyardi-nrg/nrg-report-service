@@ -1,3 +1,4 @@
+<!-- README v1.1 (2026-12-07): v1.1 = layout data v1.6 — rafters 2.5–3 m apart (north terrace 4 rafters x 3 legs, south terrace and cabin top 3 x 2), no cross bracing. v1.0 files kept. -->
 <!-- Version: v1.0 (2026-12-07) — README for the Satyen Gandhi residence 3D model (46 x 625 Wp = 28.75 kWp), NRG Technologists. -->
 # Satyen Gandhi residence, Vadodara: 46 × 625 Wp rooftop solar, 3D model and views
 

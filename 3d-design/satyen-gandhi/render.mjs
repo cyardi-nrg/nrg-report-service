@@ -1,7 +1,7 @@
-// Version: v1.0 (2026-12-07) — renders the still views (PNG, 1920x1080) for the Satyen Gandhi residence, Vadodara from the
+// Version: v1.1 (2026-12-07) — renders the still views (PNG, 1920x1080) for the Satyen Gandhi residence, Vadodara from the
 // built viewer, using headless Chromium (Playwright, swiftshader). Framework copied from ../manish-pagar (render.mjs v1.0).
 // Stills only — no video for this project unless the owner asks.
-//   node build.mjs && node render.mjs            -> output/stills/"Satyen Gandhi - 3D v1.0 - NN <view>.png"
+//   node build.mjs && node render.mjs            -> output/stills/"Satyen Gandhi - 3D v1.1 - NN <view>.png"
 //   node render.mjs --only structure,cabin       -> just those views
 // Stops with an error if the layout check in the viewer fails (46 panels as 10/12/24, rows, heights, legs inside their
 // terrace / on the cabin roof and clear of the tank, pumps, skylights and outlets, one column per row, frame spacing).
@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 let playwright;
 try { playwright = require('playwright'); } catch { playwright = require('/opt/node22/lib/node_modules/playwright'); }
 
-const VERSION = 'v1.0';
+const VERSION = 'v1.1';
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, 'output');
 mkdirSync(join(out, 'stills'), { recursive: true });
