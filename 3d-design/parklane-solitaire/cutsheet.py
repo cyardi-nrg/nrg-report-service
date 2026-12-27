@@ -1,14 +1,14 @@
-# Parklane Solitaire - sheet: MAX tiling minus cabins + cabin shade (cutsheet.py v1.0, 2026-12-27) - reads src/retile3m v1.1.json (retile.py v1.1)
+# Parklane Solitaire - sheet: MAX tiling minus cabins + cabin shade (cutsheet.py v1.1, 2026-12-27: real cabin shadows incl. east / west wedges) - reads src/retile3m v1.2.json (retile.py v1.1)
 import json, math
 from PIL import Image, ImageDraw, ImageFont
-L = json.load(open('src/retile3m v1.1.json')); MX = json.load(open('src/tile v1.1.json')); VER = 'v1.0'; FLATS = 84
+L = json.load(open('src/retile3m v1.2.json')); MX = json.load(open('src/tile v1.1.json')); VER = 'v1.1'; FLATS = 84
 def F(sz, b=False): return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf' % ('-Bold' if b else ''), sz)
 NAVY, GREY = (11,31,75), (90,90,90)
 W, H = 2400, 1600
 im = Image.new('RGB', (W, H), 'white'); d = ImageDraw.Draw(im, 'RGBA')
 logo = Image.open('../../design-lab/worker/viewer/nrg-logo.png').convert('RGBA'); logo.thumbnail((92, 92)); im.paste(logo, (40, 24), logo)
 d.text((150, 26), 'Parklane Solitaire - step 2 %s - full tiling, minus cabins and cabin shade (structure 3 m)' % VER, font=F(40, True), fill=NAVY)
-d.text((150, 82), 'Lowest panel edge 3.0 m · 15 ft cabins shade 1.9 m to the north and 1.0 m to each side (December 10 am - 2 pm) · no panels on the cabins · '
+d.text((150, 82), 'Lowest panel edge 3.0 m · 15 ft cabins shade up to 1.9 m north, 1.1 m west (10 am) and 1.3 m east (2 pm) on 21 Dec · no panels on the cabins · '
        'portrait only, 10° tilt · walkways not taken out yet', font=F(21), fill=GREY)
 def dashed(pts, T, col, w=3):
     for a, b in zip(pts, pts[1:] + pts[:1]):

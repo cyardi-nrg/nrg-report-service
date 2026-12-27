@@ -1,4 +1,5 @@
-# Parklane Solitaire - re-tiling around the cabins and their shade (retile.py v1.1, 2026-12-27)
+# Parklane Solitaire - re-tiling around the cabins and their shade (retile.py v1.2, 2026-12-27)
+# v1.2: real cabin shadows from shade.py v1.0 (north side plus the west / east wedges), was a box north of the cabin only.
 # v1.1: each row is placed on its own (best row positions found row by row), not one offset for the whole wing.
 # Same as tile.py v1.1 but the cabins + their 10 am - 2 pm shade (structure LOW m high) are cut out first, so rows can slide to fit.
 # v1.1: portrait only everywhere (owner: never mix portrait and landscape).
@@ -8,6 +9,7 @@
 # Panels at 10 deg tilt (plan depth = length x cos10), 20 mm gaps, rows back to back. Panels in portrait (long side
 # north-south) everywhere; every row offset is tried and the best is kept.
 import json, math, sys
+from shade import shadow
 from shapely.ops import unary_union
 from shapely.geometry import Polygon, box, LineString
 PPM = 15.4
@@ -24,9 +26,8 @@ LOW = float(sys.argv[1]) if len(sys.argv) > 1 else 3.0
 dh = 4.57 - LOW; NORTH, SIDE = dh / 0.84, dh * 1.33 * 0.5
 _k, SHADE = [], []
 for c in CAB_PLAN.values():
-    x0, y0, x1, y1 = Polygon([M(p) for p in c]).bounds
-    _k += [box(x0, y0, x1, y1), box(x0 - SIDE, y1, x1 + SIDE, y1 + NORTH)]
-    SHADE.append(list(box(x0 - SIDE, y1, x1 + SIDE, y1 + NORTH).exterior.coords))
+    cp = Polygon([M(p) for p in c]); sh = shadow(cp, dh)
+    _k += [cp, sh]; SHADE.append(list(sh.exterior.coords))
 roof_cut = roof.difference(unary_union(_k))
 ZONES = {'West wing': box(-2, -2, 6.6, 25.4), 'North wing': box(-2, 25.4, 42, 40), 'East wing': box(31.2, -2, 42, 25.4)}
 
@@ -87,4 +88,4 @@ for edge, area in (('roof', roof_cut),):
         out['%s_%s' % (edge, kind)] = {'wp': wp, 'wings': res, 'total': tot, 'split': [sW, sE]}
         print(edge, kind, tot, '%.1f kWp' % (tot * wp), 'splits', sW, sE, {z: (r['n'], r['dir']) for z, r in res.items()})
 print('roof area %.0f m2, inside parapet %.0f m2' % (roof.area, inner.area))
-json.dump(out, open('src/retile3m v1.1.json', 'w'), indent=1)
+json.dump(out, open('src/retile3m v1.2.json', 'w'), indent=1)

@@ -1,4 +1,5 @@
-# Parklane Solitaire - step 3: walkways + straight panel columns (walk.py v1.0, 2026-12-27)
+# Parklane Solitaire - step 3: walkways + straight panel columns (walk.py v1.1, 2026-12-27)
+# v1.1: real cabin shadows from shade.py v1.0 (north side plus the west / east wedges), was a box north of the cabin only.
 # From step 2 (cabins + their shade removed, structure 3 m). Owner rules:
 #  - tables 1 or 2 rows deep (cleaning), walkway 0.6 m behind a 1-row and 1.0 m behind a 2-row table (no table shades the
 #    one behind it, December 10 am - 2 pm); 1.0 m walkway between the side wings' last table and the north wing.
@@ -6,6 +7,7 @@
 #    unless an offset is really needed. Portrait only, 10 deg tilt, 20 mm gaps.
 # Blocks: West wing, East wing, North wing (one grid; option 'split' = separate grids west and east of C2, for comparison).
 import json, math, sys
+from shade import shadow
 from shapely.geometry import Polygon, box, LineString, Point
 from shapely.ops import unary_union
 PPM = 15.4
@@ -23,9 +25,7 @@ roof = Polygon([M(p) for p in ROOF_PLAN]); inner = roof.buffer(-0.23, join_style
 cabs = {k: Polygon([M(p) for p in v]) for k, v in CAB_PLAN.items()}
 ko, SHADE = [], []
 for c in cabs.values():
-    x0, y0, x1, y1 = c.bounds
-    ko += [box(x0, y0, x1, y1), box(x0 - SIDE, y1, x1 + SIDE, y1 + NORTH)]
-    SHADE.append(list(box(x0 - SIDE, y1, x1 + SIDE, y1 + NORTH).exterior.coords))
+    sh = shadow(c, dh); ko += [c, sh]; SHADE.append(list(sh.exterior.coords))
 region = roof.difference(unary_union(ko))
 C2x = cabs['C2'].centroid.x
 
@@ -135,4 +135,4 @@ if __name__ == '__main__':
                         'blocks': {z: {'n': r[0], 'u0': r[2], 'tables': r[1]} for z, r in res.items()}}
             print(key, tot, '%.1f kWp' % (tot * wp), 'splits', sW, sE, {z: r[0] for z, r in res.items()},
                   'legs', len(lg), 'bad', len(bad))
-    json.dump(out, open('src/walk v1.0.json', 'w'), indent=1)
+    json.dump(out, open('src/walk v1.1.json', 'w'), indent=1)

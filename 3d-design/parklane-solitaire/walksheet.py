@@ -1,17 +1,17 @@
-# Parklane Solitaire - step 3 sheet: walkways + straight panel columns (walksheet.py v1.0, 2026-12-27)
-# Reads src/walk v1.0.json (walk.py v1.0) and the step 1 / step 2 totals for the summary.
+# Parklane Solitaire - step 3 sheet: walkways + straight panel columns (walksheet.py v1.1, 2026-12-27: real cabin shadows incl. east / west wedges)
+# Reads src/walk v1.1.json (walk.py v1.0) and the step 1 / step 2 totals for the summary.
 import json, math, sys
 from PIL import Image, ImageDraw, ImageFont
 OPT = sys.argv[1] if len(sys.argv) > 1 else 'one'          # 'one' = one grid per wing, 'split' = north wing 2 grids
-L = json.load(open('src/walk v1.0.json')); MX = json.load(open('src/tile v1.1.json')); S2 = json.load(open('src/retile3m v1.1.json'))
-VER = 'v1.0'; FLATS = 84
+L = json.load(open('src/walk v1.1.json')); MX = json.load(open('src/tile v1.1.json')); S2 = json.load(open('src/retile3m v1.2.json'))
+VER = 'v1.1'; FLATS = 84
 def F(sz, b=False): return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf' % ('-Bold' if b else ''), sz)
 NAVY, GREY = (11,31,75), (90,90,90)
 W, H = 2400, 1660
 im = Image.new('RGB', (W, H), 'white'); d = ImageDraw.Draw(im, 'RGBA')
 logo = Image.open('../../design-lab/worker/viewer/nrg-logo.png').convert('RGBA'); logo.thumbnail((92, 92)); im.paste(logo, (40, 24), logo)
 d.text((150, 26), 'Parklane Solitaire - step 3 %s - walkways for cleaning, panel columns in straight lines' % VER, font=F(40, True), fill=NAVY)
-d.text((150, 82), 'Structure 3 m high · no panels on the cabins or in their winter shade · tables 1-2 rows deep, walkway 0.6 m / 1.0 m behind '
+d.text((150, 82), 'Structure 3 m high · no panels on the cabins or in their shade (north, east and west, 21 Dec 10 am - 2 pm) · tables 1-2 rows deep, walkway 0.6 m / 1.0 m behind '
        '(no table shades the next) · portrait only, 10° tilt', font=F(21), fill=GREY)
 def plan(key, X0, Y0, S, title):
     K = L[key]; pw, pd = K['pw'], K['pd']; T = lambda p: (X0 + (p[0] + 0.5) * S, Y0 + (35.6 - p[1]) * S)
