@@ -1,0 +1,755 @@
+<!doctype html>
+<!--
+  Netafim Irrigation India Pvt Ltd — HO building + Utilities building — 65 x 710 Wp = 46.15 kWp — 3D viewer
+  Version: v1.0 (2026-12-27) · NRG Technologists
+  Framework: copied from ../satyen-gandhi (viewer v1.1): sky, light, materials, panel texture (thin edge line only), labels,
+             compass, orbit controls and capture hooks. Buildings, tables and checks are new for this project.
+  Design: approved 2D layout v1.2 (2 frame, 710 Wp only), inlined by build.mjs from "src/Netafim - layout v1.2.json" (LAYOUT).
+          Each building has its own frame: x = across (east side), y = along (north side), origin = its SW outer corner,
+          turned so its +y points bearing_deg from true north (HO 17°, Utilities −17°, from Google Maps).
+          Buildings are placed where the satellite shows them (origin_px, 29.9 px per m). three.js: x = east, z = south.
+  Tables: 2 rows deep (2 frame), portrait, 10° facing each building's south, lowest edge 0.914 m (3 ft) above the terrace.
+          One column under each panel row on every rafter; rafters 2.5–3 m apart (HO middle table: rows of 2 and 5 panels,
+          about 2 m — stated); purlins under the top and bottom edge of every row; base plate under every column;
+          no cross bracing. Every leg is checked to stand inside the parapet and clear of the DG enclosure, AC units, VRVs,
+          tanks and RCC stubs before rendering (render.mjs refuses to render if the check fails).
+  Buildings: representative look (cream office block G+1, single-storey utilities block, gable shed west of it).
+             Roof heights are assumed (HO 7.4 m, Utilities 4.6 m); terrace sizes are from Google Maps.
+  URL option:  ?capture=1  -> no buttons, used by render.mjs for the stills
+  Client-facing: no structure weights, member sizes or calculations here.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Netafim 3D v1.0</title>
+<style>
+  :root { --ink:#0f172a; --muted:#475569; --accent:#f59e0b; --panel:#ffffffee; --line:#e2e8f0; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#cfdcea; font-family:"Liberation Sans", Arial, Helvetica, sans-serif; color:var(--ink); overflow:hidden; }
+  #stage { position:fixed; inset:0; }
+  #c { display:block; width:100%; height:100%; touch-action:none; }
+  #labels { position:absolute; inset:0; pointer-events:none; }
+  .lbl { position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-size:clamp(10px,1.35vh,15px);
+         font-weight:700; color:#fff; background:#0f172acc; padding:.3em .6em; border-radius:.4em; border-left:3px solid var(--accent); }
+  .lbl::after { content:""; position:absolute; left:50%; top:100%; width:1px; height:1.1em; background:#0f172acc; }
+  .lbl small { display:block; font-weight:400; opacity:.85; font-size:.85em; }
+
+  #brand { position:absolute; left:2.2vh; top:2.2vh; display:flex; align-items:center; gap:1.6vh; background:#fff; min-width:37.5vh;
+           padding:1vh 2vh 1vh 1.2vh; border-radius:1vh; box-shadow:0 .4vh 1.6vh #0f172a22; }
+  #brand img { height:10.5vh; width:auto; display:block; }
+  #brand .n { font-weight:800; font-size:2.6vh; letter-spacing:.08em; line-height:1; color:#0000fe; }
+  #brand .s { font-size:1.4vh; color:var(--muted); letter-spacing:.12em; margin-top:.7vh; }
+
+  #caption { position:absolute; left:2.2vh; bottom:3vh; max-width:70%; background:#0f172ad9; color:#fff; padding:1.4vh 2.2vh 1.5vh;
+             border-radius:1vh; border-left:.6vh solid var(--accent); transition:opacity .5s; }
+  #caption .t { font-weight:800; font-size:3vh; line-height:1.15; }
+  #caption .s { font-size:1.8vh; opacity:.9; margin-top:.6vh; line-height:1.35; }
+
+  #spec { position:absolute; right:2.2vh; top:2.2vh; background:#ffffffe8; border-radius:1vh; padding:1.2vh 1.6vh; font-size:1.45vh;
+          line-height:1.55; box-shadow:0 .4vh 1.6vh #0f172a22; }
+  #spec b { font-size:1.75vh; }
+  #compass { position:absolute; right:2.6vh; bottom:3vh; width:8vh; height:8vh; }
+  #note { position:absolute; right:12vh; bottom:3.4vh; font-size:1.15vh; color:#0f172a; background:#fff; padding:.4vh .8vh; border-radius:.5vh; }
+
+  #ui { position:fixed; left:50%; transform:translateX(-50%); top:1.6vh; display:flex; flex-wrap:wrap; gap:6px; justify-content:center;
+        max-width:min(760px, calc(100% - 32px)); }
+  #ui button { font:600 13px/1 "Liberation Sans", Arial, sans-serif; border:1px solid var(--line); background:var(--panel);
+               padding:8px 11px; border-radius:8px; cursor:pointer; color:var(--ink); box-shadow:0 2px 6px #0f172a1a; }
+  #ui button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #help { position:fixed; left:50%; transform:translateX(-50%); bottom:1.2vh; font-size:12px; color:#334155; background:#ffffffc0;
+          padding:4px 10px; border-radius:6px; }
+  body.capture #ui, body.capture #help { display:none; }
+  @media (max-width: 700px) {
+    #spec { display:none; }
+    #brand { top:auto; bottom:17vh; min-width:0; }
+    #brand img { height:8vh; }
+    #ui { top:8px; }
+    #ui button { padding:7px 8px; font-size:12px; }
+    #caption { max-width:calc(100% - 4vh); bottom:2vh; }
+    #compass { bottom:auto; top:190px; width:56px; height:56px; right:12px; }
+    #note, #help { display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+  <div id="brand">
+    <img src="/*__LOGO__*/" alt="NRG Technologists Pvt. Ltd.">
+    <div><div class="n">SOLAR EPC</div><div class="s">VADODARA · GUJARAT</div></div>
+  </div>
+  <div id="spec">
+    <b>Netafim Irrigation India Pvt Ltd</b><br>
+    65 × 710 Wp = 46.15 kWp<br>
+    ≈ 66,900 units a year<br>
+    HO building 37 · Utilities building 28<br>
+    2-row tables · 10° south · lowest edge 3 ft
+  </div>
+  <div id="caption"><div class="t"></div><div class="s"></div></div>
+  <svg id="compass" viewBox="-50 -50 100 100" aria-label="North arrow">
+    <circle r="46" fill="#ffffffd8" stroke="#0f172a33" stroke-width="2"/>
+    <g id="needle">
+      <path d="M0,-38 L11,4 L0,-3 L-11,4 Z" fill="#dc2626"/>
+      <path d="M0,38 L11,4 L0,-3 L-11,4 Z" fill="#94a3b8"/>
+    </g>
+    <text id="nlabel" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="800" fill="#0f172a">N</text>
+  </svg>
+  <div id="note">Concept visualisation · terrace sizes from Google Maps; building facades and heights representative — verify on site · v1.0</div>
+</div>
+
+<div id="ui">
+  <button data-view="aerialse">Aerial SE</button>
+  <button data-view="aerialsw">Aerial SW</button>
+  <button data-view="aerialn">Aerial N</button>
+  <button data-view="top">Top view</button>
+  <button data-view="ho">HO building</button>
+  <button data-view="ut">Utilities</button>
+  <button data-view="structho">Structure HO</button>
+  <button data-view="structut">Structure Utilities</button>
+  <button data-view="approach">Approach</button>
+  <button id="tgLabels" class="on">Labels</button>
+  <button id="tgBos" class="on">Structure on/off</button>
+</div>
+<div id="help">Drag to rotate · right-drag / two fingers to pan · scroll / pinch to zoom</div>
+
+<script>/*__THREE__*/</script>
+<script>
+(function () {
+'use strict';
+var VERSION = 'v1.0';
+var Q = new URLSearchParams(location.search);
+var CAPTURE = Q.has('capture');
+if (CAPTURE) document.body.classList.add('capture');
+
+// ======================================================================= site data (metres)
+var L = /*__LAYOUT__*/;                                   // approved 2D layout v1.2 (do not edit here; edit the JSON)
+var PNL = L.panel, TILT = THREE.MathUtils.degToRad(PNL.tilt_deg), LOW = L.low_edge_m, STEP = L.row_step_m;
+var DR = PNL.l * Math.cos(TILT);                           // plan depth of one row (2.348 m)
+var TILE = 0.015, PURLIN_D = 0.06, RAFTER_D = 0.08;
+var HO = L.buildings[0], UT = L.buildings[1];
+// satellite px -> metres east / north, centred between the two buildings
+var PX0 = [560, 1000];
+function EN(px) { return [(px[0] - PX0[0]) / L.px_per_m, -(px[1] - PX0[1]) / L.px_per_m]; }
+
+// ======================================================================= renderer / scene
+var canvas = document.getElementById('c');
+var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: CAPTURE });
+renderer.setPixelRatio(CAPTURE ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+var scene = new THREE.Scene();
+var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 2000);
+
+function skyMesh(radius) {
+  var g = new THREE.SphereGeometry(radius, 48, 24);
+  var pos = g.attributes.position, col = [];
+  var top = new THREE.Color('#4f86cc'), hor = new THREE.Color('#e4ecf2'), gnd = new THREE.Color('#9c977f');
+  for (var i = 0; i < pos.count; i++) {
+    var y = pos.getY(i) / radius, c = new THREE.Color();
+    if (y >= 0) c.copy(hor).lerp(top, Math.pow(Math.min(1, y / 0.9), 0.55));
+    else c.copy(hor).lerp(gnd, Math.min(1, -y * 8));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+}
+scene.add(skyMesh(900));
+(function () {
+  var envScene = new THREE.Scene();
+  envScene.add(skyMesh(50));
+  var pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+})();
+scene.fog = new THREE.Fog('#dfe7ee', 160, 700);
+
+scene.add(new THREE.HemisphereLight('#dceaff', '#8a826c', 0.6));
+var sun = new THREE.DirectionalLight('#fff4e2', 2.5);
+(function () {     // late-morning sun from the south-east (Vadodara ~22°N): az 140°, elevation 50°
+  var az = THREE.MathUtils.degToRad(140), el = THREE.MathUtils.degToRad(50), d = 120;
+  sun.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, -Math.cos(az) * Math.cos(el) * d);
+})();
+sun.castShadow = true;
+sun.shadow.mapSize.set(CAPTURE ? 4096 : 2048, CAPTURE ? 4096 : 2048);
+var sc = sun.shadow.camera; sc.left = -36; sc.right = 36; sc.top = 36; sc.bottom = -36; sc.near = 20; sc.far = 260;
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun); scene.add(sun.target);
+
+// ======================================================================= procedural textures
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function canvasTex(w, h, draw, rx, ry) {
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  var t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx || 1, ry || 1);
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+// panel face: 6 x 22 half-cut cells, only a THIN silver edge line (owner rule: no wide light border)
+var panelTex = canvasTex(240, 480, function (g, w, h) {
+  g.fillStyle = '#121b33'; g.fillRect(0, 0, w, h);
+  var fr = 2; g.strokeStyle = '#b9c0c9'; g.lineWidth = fr * 2; g.strokeRect(0, 0, w, h);
+  var cols = 6, rows = 22, gx = 2, gy = 2, mid = 4, m = fr + 3;
+  var cw = (w - 2 * m - (cols - 1) * gx) / cols, ch = (h - 2 * m - (rows - 1) * gy - mid) / rows;
+  for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) {
+    var x = m + i * (cw + gx), y = m + j * (ch + gy) + (j >= rows / 2 ? mid : 0);
+    var gr = g.createLinearGradient(x, y, x + cw, y + ch);
+    gr.addColorStop(0, '#1a2848'); gr.addColorStop(1, '#0b1226');
+    g.fillStyle = gr; g.fillRect(x, y, cw, ch);
+    g.fillStyle = '#34466b';
+    for (var b = 1; b <= 3; b++) g.fillRect(x + b * cw / 4 - 0.5, y, 1, ch);
+  }
+});
+var groundTex = canvasTex(256, 256, function (g, w, h) {
+  g.fillStyle = '#a7a083'; g.fillRect(0, 0, w, h);
+  var r = mulberry(7);
+  for (var i = 0; i < 3500; i++) { var v = r(); g.fillStyle = v < 0.33 ? '#99936f' : v < 0.66 ? '#b4ac8e' : '#8f9567'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+}, 60, 60);
+var screedTex = canvasTex(256, 256, function (g, w, h) {
+  g.fillStyle = '#b4afa6'; g.fillRect(0, 0, w, h);
+  var r = mulberry(11);
+  for (var i = 0; i < 60; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '90,88,84' : '205,200,192') + ',' + (0.05 + r() * 0.08) + ')'; g.beginPath(); g.arc(r() * w, r() * h, 8 + r() * 30, 0, 7); g.fill(); }
+}, 1 / 4, 1 / 4);
+var tileTex = canvasTex(64, 64, function (g, w, h) { g.fillStyle = '#a9a39a'; g.fillRect(0, 0, w, h); g.fillStyle = '#928c83'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }, 1 / 0.6, 1 / 0.6);
+var sheetTex = canvasTex(64, 64, function (g, w, h) { g.fillStyle = '#9aa3a8'; g.fillRect(0, 0, w, h); for (var x = 0; x < w; x += 8) { g.fillStyle = '#b5bdc1'; g.fillRect(x, 0, 3, h); } }, 1 / 0.6, 1);
+var louvreTex = canvasTex(64, 64, function (g, w, h) { g.fillStyle = '#7c8389'; g.fillRect(0, 0, w, h); for (var y = 0; y < h; y += 8) { g.fillStyle = '#5c6268'; g.fillRect(0, y, w, 3); } }, 1 / 0.4, 1 / 0.4);
+function tiled(tex, w, h) { var t = tex.clone(); t.needsUpdate = true; t.repeat.set(tex.repeat.x * w, tex.repeat.y * h); return t; }
+
+// ======================================================================= materials
+var M = {
+  glass: new THREE.MeshPhysicalMaterial({ map: panelTex, roughness: 0.3, metalness: 0.0, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.55 }),
+  frame: new THREE.MeshStandardMaterial({ color: '#c7ccd3', metalness: 0.85, roughness: 0.35 }),
+  back:  new THREE.MeshStandardMaterial({ color: '#e8e8e4', roughness: 0.8 }),
+  gi:    new THREE.MeshStandardMaterial({ color: '#b8bec6', metalness: 0.8, roughness: 0.35 }),
+  ground:new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }),
+  trunk: new THREE.MeshStandardMaterial({ color: '#6b4f3a', roughness: 1 }),
+  palmTrunk: new THREE.MeshStandardMaterial({ color: '#b5aa98', roughness: 1 }),
+  leaf:  new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }),
+  frond: new THREE.MeshStandardMaterial({ color: '#4f7a37', roughness: 0.9, side: THREE.DoubleSide }),
+  plaster: new THREE.MeshStandardMaterial({ color: '#f1ece2', roughness: 0.85 }),
+  cream: new THREE.MeshStandardMaterial({ color: '#e5dccb', roughness: 0.85 }),
+  grey:  new THREE.MeshStandardMaterial({ color: '#8d8f91', roughness: 0.8 }),
+  base:  new THREE.MeshStandardMaterial({ color: '#9a9184', roughness: 0.9 }),
+  screed:new THREE.MeshStandardMaterial({ map: screedTex, roughness: 0.95 }),
+  tile:  new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.9 }),
+  conc:  new THREE.MeshStandardMaterial({ color: '#b9b4ab', roughness: 0.95 }),
+  black: new THREE.MeshStandardMaterial({ color: '#1d1f22', roughness: 0.5, metalness: 0.3 }),
+  win:   new THREE.MeshStandardMaterial({ color: '#40596e', roughness: 0.06, metalness: 0.55, envMapIntensity: 1.6 }),
+  steel: new THREE.MeshStandardMaterial({ color: '#5b6168', metalness: 0.7, roughness: 0.4 }),
+  blue:  new THREE.MeshStandardMaterial({ color: '#1f4fa8', metalness: 0.4, roughness: 0.45 }),
+  pave:  new THREE.MeshStandardMaterial({ color: '#c9c3b8', roughness: 0.95 }),
+  road:  new THREE.MeshStandardMaterial({ color: '#77746e', roughness: 0.95 }),
+  unit:  new THREE.MeshStandardMaterial({ color: '#e6e8ea', roughness: 0.6 }),
+  vrv:   new THREE.MeshStandardMaterial({ color: '#d9dcdf', roughness: 0.55 }),
+  tankW: new THREE.MeshStandardMaterial({ color: '#e9e8e3', roughness: 0.6 }),
+  tankB: new THREE.MeshStandardMaterial({ color: '#1c2433', roughness: 0.55 }),
+  sheet: new THREE.MeshStandardMaterial({ map: sheetTex, roughness: 0.6, metalness: 0.3 }),
+  louvre:new THREE.MeshStandardMaterial({ map: louvreTex, roughness: 0.7, metalness: 0.3 }),
+  silo:  new THREE.MeshStandardMaterial({ color: '#c9cdd2', roughness: 0.35, metalness: 0.7 }),
+};
+
+function mesh(geo, mat, cast, recv) { var m = new THREE.Mesh(geo, mat); m.castShadow = cast !== false; m.receiveShadow = recv !== false; return m; }
+function box(w, h, d, mat, cast, recv) { return mesh(new THREE.BoxGeometry(w, h, d), mat, cast, recv); }
+function tube(points, r, mat) {
+  var path = new THREE.CurvePath();
+  for (var i = 0; i < points.length - 1; i++) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
+  var m = new THREE.Mesh(new THREE.TubeGeometry(path, points.length * 4, r, 8, false), mat);
+  m.castShadow = true; return m;
+}
+// offset a CCW polygon [[x, y] ...] outward by d (negative = inward); mitred corners
+function offsetPoly(p, d) {
+  var n = p.length, out = [];
+  for (var i = 0; i < n; i++) {
+    var a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n];
+    var e1 = [b[0] - a[0], b[1] - a[1]], e2 = [c[0] - b[0], c[1] - b[1]];
+    var l1 = Math.hypot(e1[0], e1[1]), l2 = Math.hypot(e2[0], e2[1]);
+    var n1 = [e1[1] / l1, -e1[0] / l1], n2 = [e2[1] / l2, -e2[0] / l2], k = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+    out.push([b[0] + d * (n1[0] + n2[0]) / k, b[1] + d * (n1[1] + n2[1]) / k]);
+  }
+  return out;
+}
+function inPoly(pt, poly) {
+  var x = pt[0], y = pt[1], ins = false;
+  for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+function rectIn(r, poly) { return [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].every(function (q) { return inPoly(q, poly); }); }
+function overlap(a, b) { return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; }
+
+var site = new THREE.Group(), bos = new THREE.Group();   // bos = GI structure (toggle)
+scene.add(site); scene.add(bos);
+
+// ======================================================================= building frames
+// Bld(b): a group placed at the building's SW corner and turned to its bearing. Inside: local x = across, local -z = along (y).
+function Bld(b) {
+  var g = new THREE.Group(), s = new THREE.Group(), o = EN(b.origin_px), br = THREE.MathUtils.degToRad(b.bearing_deg);
+  [g, s].forEach(function (q) { q.position.set(o[0], 0, -o[1]); q.rotation.y = -br; });
+  site.add(g); bos.add(s);
+  var F = { b: b, g: g, s: s, br: br, R: b.roof_m };
+  F.P = function (x, y, h) { return new THREE.Vector3(x, h || 0, -y); };
+  F.box = function (x0, x1, y0, y1, h0, h1, mat, grp) {
+    var m = box(x1 - x0, h1 - h0, y1 - y0, mat); m.position.set((x0 + x1) / 2, (h0 + h1) / 2, -(y0 + y1) / 2); (grp || g).add(m); return m;
+  };
+  // world position of a local point (for labels and views)
+  F.W = function (x, y, h) { return new THREE.Vector3(x, h || 0, -y).applyAxisAngle(new THREE.Vector3(0, 1, 0), -br).add(new THREE.Vector3(o[0], 0, -o[1])); };
+  // prism from a local polygon [[x, y] ...] between h0..h1
+  F.prism = function (poly, h0, h1, mat, holes, grp) {
+    var sh = new THREE.Shape(poly.map(function (q) { return new THREE.Vector2(q[0], q[1]); }));
+    (holes || []).forEach(function (h) { sh.holes.push(new THREE.Path(h.map(function (q) { return new THREE.Vector2(q[0], q[1]); }))); });
+    var geo = new THREE.ExtrudeGeometry(sh, { depth: h1 - h0, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);                     // (x, y) -> (x, height, -y)
+    var m = mesh(geo, mat); m.position.y = h0; (grp || g).add(m); return m;
+  };
+  // a wall segment from a to b (local [x, y]), thickness t on the left side of a->b going outward when outward = true
+  F.seg = function (a, c, t, h0, h1, mat, off) {
+    var dx = c[0] - a[0], dy = c[1] - a[1], len = Math.hypot(dx, dy), nx = dy / len, ny = -dx / len, k = off || 0;
+    var m = box(len, h1 - h0, t, mat);
+    m.position.set((a[0] + c[0]) / 2 + nx * k, (h0 + h1) / 2, -((a[1] + c[1]) / 2 + ny * k));
+    m.rotation.y = Math.atan2(dy, dx); g.add(m); return m;
+  };
+  return F;
+}
+
+// facade: window bands on each outer edge (n floors), a darker base band and a coping on the parapet
+function facade(F, poly, floors, skip) {
+  var R = F.R, fh = (R - 0.45) / floors;
+  for (var i = 0; i < poly.length; i++) {
+    var a = poly[i], c = poly[(i + 1) % poly.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    if (len < 2.4 || (skip && skip(i))) continue;
+    var dx = (c[0] - a[0]) / len, dy = (c[1] - a[1]) / len;
+    for (var f = 0; f < floors; f++) {
+      var h = 0.45 + f * fh + fh * 0.42, hh = fh * 0.42, w = len - 1.6;
+      var n = Math.max(1, Math.round(w / 3.2)), ww = w / n;
+      for (var k = 0; k < n; k++) {
+        var t0 = 0.8 + k * ww + 0.15, t1 = 0.8 + (k + 1) * ww - 0.15;
+        var p0 = [a[0] + dx * t0, a[1] + dy * t0], p1 = [a[0] + dx * t1, a[1] + dy * t1];
+        F.seg(p0, p1, 0.06, h - hh / 2 - 0.05, h + hh / 2 + 0.05, M.black, 0.02);
+        F.seg(p0, p1, 0.02, h - hh / 2, h + hh / 2, M.win, 0.055);
+      }
+      F.seg([a[0] + dx * 0.6, a[1] + dy * 0.6], [c[0] - dx * 0.6, c[1] - dy * 0.6], 0.2, h - hh / 2 - 0.12, h - hh / 2 - 0.06, M.cream, 0.1);   // sill band
+    }
+  }
+}
+// parapet walls on the outer polygon (thickness wall_m inside the outer face) + coping
+function parapets(F, poly, h, skipEdge) {
+  var t = F.b.wall_m;
+  for (var i = 0; i < poly.length; i++) {
+    if (skipEdge && skipEdge(i)) continue;
+    var a = poly[i], c = poly[(i + 1) % poly.length];
+    F.seg(a, c, t, F.R, F.R + h - 0.05, M.plaster, -t / 2);
+    F.seg(a, c, t + 0.06, F.R + h - 0.05, F.R + h, M.grey, -t / 2);
+  }
+  // corner posts to close the mitres
+  poly.forEach(function (q) { F.box(q[0] - t / 2 + 0.0, q[0] + t / 2, q[1] - t / 2, q[1] + t / 2, F.R, F.R + h - 0.05, M.plaster); });
+}
+function acUnit(F, x0, y0, x1, y1, h, face) {     // outdoor unit on a small concrete pad; face = 'y-' 'y+' 'x-' 'x+' (fan side)
+  var R = F.R + TILE;
+  F.box(x0 - 0.05, x1 + 0.05, y0 - 0.05, y1 + 0.05, R, R + 0.12, M.conc);
+  F.box(x0, x1, y0, y1, R + 0.12, R + h, M.unit);
+  var big = Math.max(x1 - x0, y1 - y0) > 1.2, nf = big ? 2 : 1, hc = R + 0.12 + (h - 0.12) / 2, rr = Math.min(0.26, (h - 0.12) * 0.38);
+  for (var k = 0; k < nf; k++) {
+    var fan = mesh(new THREE.CircleGeometry(rr, 24), M.black, false);
+    if (face === 'y-' || face === 'y+') {
+      var xc = x0 + (x1 - x0) * (nf === 1 ? 0.4 : (k + 0.5) / 2), yy = face === 'y-' ? y0 - 0.005 : y1 + 0.005;
+      fan.position.set(xc, hc, -yy); fan.rotation.y = face === 'y-' ? 0 : Math.PI;
+    } else {
+      var yc = y0 + (y1 - y0) * (nf === 1 ? 0.4 : (k + 0.5) / 2), xx = face === 'x-' ? x0 - 0.005 : x1 + 0.005;
+      fan.position.set(xx, hc, -yc); fan.rotation.y = face === 'x-' ? -Math.PI / 2 : Math.PI / 2;
+    }
+    F.g.add(fan);
+  }
+}
+
+// ======================================================================= surroundings
+var TREES = [];
+var FH = Bld(HO), FU = Bld(UT);
+(function () {
+  var g = mesh(new THREE.PlaneGeometry(1200, 1200), M.ground, false); g.rotation.x = -Math.PI / 2; site.add(g);
+  // paved yard round both buildings and the road on the east (as on the satellite)
+  function pad(F, x0, x1, y0, y1, mat) { var m = F.box(x0, x1, y0, y1, 0, 0.03, mat); m.castShadow = false; }
+  pad(FH, -2.5, 14.2, -2.5, 24.5, M.pave);
+  pad(FH, 14.2, 21.0, -26, 34, M.road);
+  pad(FU, -1.5, 13.5, -1.5, 17.0, M.pave);
+  pad(FU, 13.5, 19.0, -3, 17.0, M.pave);
+  // neighbouring gable shed west of the Utilities building: eave wall on the Utilities west edge, 3.1 m above its terrace
+  var eave = UT.roof_m + UT.shed_wall_above_terrace_m, ridge = eave + 2.4, x0 = -16, xr = -8;
+  FU.box(x0, 0, -2.5, 18.0, 0, eave, M.plaster);
+  var shape = new THREE.Shape([new THREE.Vector2(x0, eave), new THREE.Vector2(xr, ridge), new THREE.Vector2(0, eave)]);
+  var geo = new THREE.ExtrudeGeometry(shape, { depth: 20.5, bevelEnabled: false });   // gable prism along -z (= +y)
+  var gm = mesh(geo, M.plaster); gm.position.z = -18.0; FU.g.add(gm);   // extrudes along +z: y = 18.0 down to -2.5
+  [[x0, xr, eave, ridge], [xr, 0, ridge, eave]].forEach(function (s) {       // roof sheets
+    var len = Math.hypot(s[1] - s[0], s[3] - s[2]), m = box(len + 0.3, 0.05, 20.9, M.sheet);
+    m.position.set((s[0] + s[1]) / 2, (s[2] + s[3]) / 2 + 0.05, -(18.0 - 2.5) / 2); m.rotation.z = Math.atan2(s[3] - s[2], s[1] - s[0]); FU.g.add(m);
+  });
+  [3, 9, 15].forEach(function (y) {                      // turbo ventilators
+    var v = mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.5, 14), M.silo); v.position.set(-4, eave + 1.2 + 0.25, -y); FU.g.add(v);
+  });
+  // a few trees and trimmed palms, away from the panels (palms to be trimmed: shown below the terrace level)
+  var r = mulberry(31);
+  var tspots = [[FH, -6, 3], [FH, -7, 20], [FH, 24, 30], [FH, 25, -12], [FU, 4, -9], [FU, 11, -10], [FU, 18, 22], [FH, 6, 31]];
+  var trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.26, 1, 7), M.trunk, tspots.length);
+  var leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), M.leaf, tspots.length * 2);
+  trunks.castShadow = leaves.castShadow = true;
+  var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3(), col = new THREE.Color();
+  tspots.forEach(function (p, k) {
+    var pos = p[0].W(p[1], p[2], 0), th = 2.4 + r() * 1.6, cr = 1.8 + r() * 1.2;
+    m4.compose(p3.set(pos.x, th / 2, pos.z), q.identity(), s3.set(1, th, 1)); trunks.setMatrixAt(k, m4);
+    for (var j = 0; j < 2; j++) {
+      q.setFromEuler(new THREE.Euler(r(), r() * 6, r()));
+      m4.compose(p3.set(pos.x + (r() - 0.5) * 1.2, th + cr * (0.55 + j * 0.5), pos.z + (r() - 0.5) * 1.2), q, s3.set(cr * (1 - j * 0.25), cr * 0.8, cr * (1 - j * 0.25)));
+      leaves.setMatrixAt(k * 2 + j, m4); leaves.setColorAt(k * 2 + j, col.setHSL(0.24 + r() * 0.06, 0.38, 0.25 + r() * 0.08));
+    }
+  });
+  site.add(trunks); site.add(leaves); TREES.push(trunks, leaves);
+  // palms: west of the HO building and between the buildings (trimmed, crowns below the HO terrace)
+  [[FH, -3.2, 1.5], [FH, -3.4, 5.5], [FH, -3.0, 17.5], [FH, 13.4, 1.0], [FU, 13.0, 16.0]].forEach(function (p) {
+    var pos = p[0].W(p[1], p[2], 0), h = 5.6 + r() * 0.8, pg = new THREE.Group();
+    var tr = mesh(new THREE.CylinderGeometry(0.14, 0.2, h, 8), M.palmTrunk); tr.position.y = h / 2; pg.add(tr);
+    for (var k = 0; k < 9; k++) {
+      var fr = mesh(new THREE.PlaneGeometry(0.5, 2.2), M.frond); fr.geometry.translate(0, 1.1, 0);
+      fr.position.y = h; fr.rotation.set(0, k * 0.7, 0); fr.rotateX(1.0 + r() * 0.4); pg.add(fr);
+    }
+    pg.position.set(pos.x, 0, pos.z); site.add(pg); TREES.push(pg);
+  });
+  // distant silos (north-east, as in the site photo)
+  for (var k = 0; k < 4; k++) { var s = mesh(new THREE.CylinderGeometry(2.2, 2.2, 11, 24), M.silo); var w = FH.W(34 + k * 5, 40, 5.5); s.position.copy(w); site.add(s); }
+})();
+
+// ======================================================================= HO building (G+1 office block, representative)
+var HOI = offsetPoly(HO.outer, -HO.wall_m);               // inner face of the parapet = usable terrace edge
+(function () {
+  var F = FH, R = F.R, O = HO.outer, d = HO.dg.box;
+  F.prism(O, 0, R, M.plaster);
+  F.prism(offsetPoly(O, 0.05), 0, 0.45, M.base);                       // plinth
+  F.prism(offsetPoly(O, 0.12), R - 0.3, R - 0.02, M.cream);             // roof slab band
+  // corner strips
+  O.forEach(function (q) { F.box(q[0] - 0.18, q[0] + 0.18, q[1] - 0.18, q[1] + 0.18, 0.45, R - 0.3, M.cream); });
+  facade(F, O, 2, function (i) { return i >= 8 && i <= 10; });           // no windows on the notch faces (DG enclosure)
+  var tf = F.prism(HOI, R, R + 0.02, M.screed); tf.castShadow = false;
+  parapets(F, O, HO.parapet_m);
+  // blue pipe railing on the waist parapets (site photo)
+  [[O[2], O[3]], [O[3], O[4]], [O[4], O[5]]].forEach(function (s) {
+    var a = s[0], c = s[1], len = Math.hypot(c[0] - a[0], c[1] - a[1]), nx = (c[1] - a[1]) / len, ny = -(c[0] - a[0]) / len, k = -HO.wall_m / 2;
+    var h1 = R + HO.parapet_m + 0.45, h2 = R + HO.parapet_m + 0.9;
+    [h1, h2].forEach(function (h) { F.g.add(tube([F.P(a[0] + nx * k, a[1] + ny * k, h), F.P(c[0] + nx * k, c[1] + ny * k, h)], 0.025, M.blue)); });
+    var n = Math.max(1, Math.round(len / 1.5));
+    for (var j = 0; j <= n; j++) { var t = j / n, x = a[0] + (c[0] - a[0]) * t + nx * k, y = a[1] + (c[1] - a[1]) * t + ny * k;
+      F.g.add(tube([F.P(x, y, R + HO.parapet_m), F.P(x, y, h2)], 0.022, M.blue)); }
+  });
+  // porch / lower roof east of the waist (3.6 m) on columns
+  F.prism(HO.porch, 3.35, 3.6, M.cream);
+  [[12.0, 4.0], [12.0, 12.0], [12.0, 8.0]].forEach(function (c) { F.box(c[0] - 0.15, c[0] + 0.15, c[1] - 0.15, c[1] + 0.15, 0, 3.35, M.plaster); });
+  // entrance glazing under the porch
+  F.seg([8.0, 7.6], [8.0, 10.0], 0.05, 0.45, 3.0, M.win, 0.03);
+  // DG / services enclosure in the west notch: louvred screen walls up to 2.6 m above the HO terrace, open top
+  var top = R + HO.dg.top_above_terrace_m;
+  F.box(d[0], d[2], d[1], d[3], 0, 0.15, M.conc);
+  [[d[0], d[0] + 0.15, d[1], d[3]], [d[0], d[2], d[1], d[1] + 0.15], [d[0], d[2], d[3] - 0.15, d[3]]].forEach(function (w) {
+    var m = F.box(w[0], w[1], w[2], w[3], 0.15, top, M.louvre); m.material = M.louvre.clone(); m.material.map = tiled(louvreTex, Math.max(w[1] - w[0], w[3] - w[2]), top);
+  });
+  F.box(d[0] + 0.6, d[0] + 2.8, d[1] + 1.2, d[3] - 1.2, 0.15, 2.4, M.steel);                         // DG set (inside)
+  // AC outdoor units on pads (keep-outs in the layout)
+  HO.ac_units.forEach(function (a, i) { acUnit(F, a[0], a[1], a[2], a[3], a[4], i < 7 ? 'y-' : (a[1] > 7.5 ? 'x+' : 'y-')); });
+  HO.ac_diag.forEach(function (c) {                                      // along the south waist wall (turned with it)
+    var ang = Math.atan2(7.4 - 3.5, 8.0 - 12.2), u = new THREE.Group(); u.position.copy(F.P(c[0], c[1], 0)); u.rotation.y = ang + Math.PI;
+    var pd = box(0.95, 0.12, 0.55, M.conc); pd.position.y = R + TILE + 0.06; u.add(pd);
+    var b = box(0.85, 0.66, 0.42, M.unit); b.position.y = R + TILE + 0.12 + 0.33; u.add(b);
+    var fan = mesh(new THREE.CircleGeometry(0.22, 20), M.black, false); fan.position.set(-0.1, R + TILE + 0.45, 0.215); u.add(fan);
+    F.g.add(u);
+  });
+  // cat ladder down to the porch roof is not shown; refrigerant pipes along the north parapet
+  F.g.add(tube([F.P(0.5, 22.0, R + 0.25), F.P(11.6, 22.0, R + 0.25)], 0.03, M.cream));
+})();
+
+// ======================================================================= Utilities building (single storey, representative)
+var UTI = offsetPoly(UT.outer, -UT.wall_m);
+(function () {
+  var F = FU, R = F.R, O = UT.outer;
+  F.prism(O, 0, R, M.plaster);
+  F.prism(offsetPoly(O, 0.05), 0, 0.45, M.base);
+  F.prism(offsetPoly(O, 0.12), R - 0.3, R - 0.02, M.cream);
+  O.forEach(function (q) { F.box(q[0] - 0.18, q[0] + 0.18, q[1] - 0.18, q[1] + 0.18, 0.45, R - 0.3, M.cream); });
+  facade(F, O, 1, function (i) { return i === 3; });                     // west face is against the shed
+  var tf = F.prism(UTI, R, R + TILE, M.tile); tf.castShadow = false;
+  parapets(F, O, UT.parapet_m, function (i) { return i === 3; });          // the west side is the shed's eave wall
+  // RCC column stubs (about 0.95 m)
+  UT.stubs.forEach(function (s) { F.box(s[0], s[2], s[1], s[3], R + TILE, R + UT.stub_h, M.conc); });
+  // AC frames and units along the shed wall
+  var a = UT.ac_strip;
+  for (var y = a[1] + 0.3; y < a[3] - 1.0; y += 2.6) {
+    F.box(a[0] + 0.05, a[2] - 0.05, y, y + 1.0, R + TILE, R + 0.25, M.steel);
+    acUnit(F, a[0] + 0.15, y + 0.05, a[2] - 0.25, y + 0.95, 0.85, 'x+');
+  }
+  // VRV outdoor units (1.8 m) with top fans
+  UT.vrv.forEach(function (v) {
+    F.box(v[0], v[2], v[1], v[3], R + TILE, R + UT.vrv_h, M.vrv);
+    [0.3, 0.7].forEach(function (t) {
+      var f = mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.04, 20), M.black); f.position.copy(F.P(v[0] + (v[2] - v[0]) * t, (v[1] + v[3]) / 2, R + UT.vrv_h + 0.02)); F.g.add(f);
+    });
+  });
+  // water tanks
+  UT.tanks.forEach(function (t) {
+    var m = mesh(new THREE.CylinderGeometry(t.d / 2, t.d / 2, t.h - 0.1, 28), t.colour === 'black' ? M.tankB : M.tankW);
+    m.position.copy(F.P(t.c[0], t.c[1], R + TILE + (t.h - 0.1) / 2)); F.g.add(m);
+    var dm = mesh(new THREE.ConeGeometry(t.d / 2, 0.14, 28), t.colour === 'black' ? M.tankB : M.tankW); dm.position.copy(F.P(t.c[0], t.c[1], R + TILE + t.h - 0.03)); F.g.add(dm);
+  });
+})();
+
+// ======================================================================= panels + raised GI structure
+var CHECK = { panels: 0, tables: [], legs: 0, legsInside: 0, southFacing: 0, problems: [] };
+var TBL = {};
+(function () {
+  var sinT = Math.sin(TILT), cosT = Math.cos(TILT), tanT = Math.tan(TILT);
+  var geo = new THREE.BoxGeometry(PNL.w, PNL.t, PNL.l), mats = [M.frame, M.frame, M.glass, M.back, M.frame, M.frame];
+  var q = new THREE.Quaternion().setFromEuler(new THREE.Euler(TILT, 0, 0)), one = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4();
+  var P = 0.1, C = 0.04;                                       // base plate / column half-widths (visual + check)
+  [[FH, HOI], [FU, UTI]].forEach(function (pair) {
+    var F = pair[0], B = F.b, IN = pair[1], R = F.R, surf = R + (B.key === 'UT' ? TILE : 0.02);
+    // keep-outs a base plate must not touch: [name, rect x0,y0,x1,y1]
+    var KO = [];
+    if (B.key === 'HO') {
+      KO.push(['DG enclosure', [B.dg.box[0] - 0.25, B.dg.box[1] - 0.25, B.dg.box[2] + 0.25, B.dg.box[3] + 0.25]]);
+      B.ac_units.forEach(function (a, i) { KO.push(['AC unit ' + (i + 1), [a[0] - 0.1, a[1] - 0.1, a[2] + 0.1, a[3] + 0.1]]); });
+      B.ac_diag.forEach(function (c, i) { KO.push(['waist AC ' + (i + 1), [c[0] - 0.6, c[1] - 0.6, c[0] + 0.6, c[1] + 0.6]]); });
+    } else {
+      B.stubs.forEach(function (s, i) { KO.push(['RCC stub ' + (i + 1), s]); });
+      KO.push(['AC strip', B.ac_strip]);
+      B.vrv.forEach(function (v, i) { KO.push(['VRV ' + (i + 1), v]); });
+      B.tanks.forEach(function (t) { KO.push([t.colour + ' tank', [t.c[0] - t.d / 2, t.c[1] - t.d / 2, t.c[0] + t.d / 2, t.c[1] + t.d / 2]]); });
+    }
+    var n = B.tables.reduce(function (s, t) { return s + t.rows.reduce(function (a, r) { return a + r.length; }, 0); }, 0);
+    var mods = new THREE.InstancedMesh(geo, mats, n); mods.castShadow = mods.receiveShadow = true;
+    var idx = 0, bPanels = 0;
+    B.tables.forEach(function (T) {
+      function hp(y) { return R + LOW + (y - T.low_y) * tanT; }                 // underside of the panel plane at y
+      function rafU(y) { return hp(y) - PURLIN_D - RAFTER_D / cosT; }
+      var info = { name: T.name, F: F, hp: hp, rows: [], legs: 0, legsInside: 0 };
+      T.rows.forEach(function (row, r) {
+        var y0 = T.low_y + r * STEP, y1 = y0 + DR, x0 = row[0], x1 = row[row.length - 1] + PNL.w;
+        info.rows.push({ y0: y0, y1: y1, x0: x0, x1: x1, n: row.length });
+        row.forEach(function (x) {
+          var yc = y0 + DR / 2, c = F.P(x + PNL.w / 2, yc, hp(yc) + (PNL.t / 2) / cosT);
+          m4.compose(c, q, one); mods.setMatrixAt(idx++, m4);
+          var sEnd = new THREE.Vector3(0, 0, PNL.l / 2).applyMatrix4(m4);       // local +z end
+          if (-sEnd.z < yc && sEnd.y < c.y) CHECK.southFacing++;                // the low end is the building's south end
+          if (!rectIn([x, y0, x + PNL.w, y1], IN)) CHECK.problems.push(T.name + ': panel outside the parapet at x ' + x + ', row ' + (r + 1));
+          bPanels++;
+        });
+      });
+      // ---- frames: a rafter down the slope at each rafter x, one column under each row it crosses
+      T.rafters.forEach(function (fx) {
+        var rows = info.rows.filter(function (R2) { return fx >= R2.x0 + P - 1e-6 && fx <= R2.x1 - P + 1e-6; });
+        if (!rows.length) { CHECK.problems.push(T.name + ': rafter at x ' + fx + ' under no row'); return; }
+        var ya = rows[0].y0 + 0.06, yb = rows[rows.length - 1].y1 - 0.06, ym = (ya + yb) / 2, len = (yb - ya) / cosT;
+        var raf = box(0.05, RAFTER_D, len, M.gi); raf.rotation.x = TILT;
+        raf.position.copy(F.P(fx, ym, hp(ym) - PURLIN_D - (RAFTER_D / 2) / cosT)); F.s.add(raf);
+        rows.forEach(function (R2) {
+          var gy = (R2.y0 + R2.y1) / 2, top = rafU(gy);
+          F.box(fx - C, fx + C, gy - C, gy + C, surf + 0.012, top, M.gi, F.s);
+          F.box(fx - P, fx + P, gy - P, gy + P, surf, surf + 0.012, M.gi, F.s);
+          [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (s) {
+            var b = mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 6), M.black); b.position.copy(F.P(fx + s[0] * (P - 0.03), gy + s[1] * (P - 0.03), surf + 0.025)); F.s.add(b);
+          });
+          if (top - surf > 0.75) [-0.5, 0.5].forEach(function (dy) {            // short knee braces at the column head
+            var yr = gy + dy; if (yr < ya + 0.05 || yr > yb - 0.05) return;
+            F.s.add(tube([F.P(fx, gy, top - 0.35), F.P(fx, yr, rafU(yr) - 0.01)], 0.016, M.gi));
+          });
+          // ---- checks for this leg
+          info.legs++; CHECK.legs++;
+          var plate = [fx - P, gy - P, fx + P, gy + P];
+          if (rectIn(plate, IN)) { info.legsInside++; CHECK.legsInside++; } else CHECK.problems.push(T.name + ': leg outside the parapet at x ' + fx + ', y ' + gy.toFixed(2));
+          KO.forEach(function (k) { if (overlap(plate, k[1])) CHECK.problems.push(T.name + ': leg on the ' + k[0] + ' at x ' + fx + ', y ' + gy.toFixed(2)); });
+        });
+      });
+      // ---- purlins along each row under the top and bottom edge of the panels
+      info.rows.forEach(function (R2) {
+        [R2.y0 + 0.2, R2.y1 - 0.2].forEach(function (Y) { F.box(R2.x0 + 0.03, R2.x1 - 0.03, Y - 0.025, Y + 0.025, hp(Y) - PURLIN_D, hp(Y) - 0.004, M.gi, F.s); });
+      });
+      // ---- rafter spacing 2.5–3 m (owner rule) unless the table states an exception
+      for (var k = 1; k < T.rafters.length; k++) {
+        var sp = T.rafters[k] - T.rafters[k - 1];
+        if ((sp < 2.5 - 1e-3 || sp > 3.0 + 1e-3) && !T.spacing_exception) CHECK.problems.push(T.name + ': rafters ' + sp.toFixed(2) + ' m apart');
+      }
+      if (info.rows.length !== 2) CHECK.problems.push(T.name + ': ' + info.rows.length + ' rows (2 frame expected)');
+      CHECK.tables.push({ name: T.name, panels: info.rows.map(function (r) { return r.n; }).join('+'), legs: info.legs, legsInside: info.legsInside,
+                          lowEdge: +(hp(T.low_y) - R).toFixed(3), topEdge: +(hp(info.rows[1].y1) - R + PNL.t).toFixed(2) });
+      TBL[T.name] = info;
+    });
+    F.g.add(mods);
+    CHECK.panels += bPanels;
+    if (bPanels !== L.expect[B.key]) CHECK.problems.push(B.name + ': ' + bPanels + ' panels, expected ' + L.expect[B.key]);
+  });
+  if (CHECK.panels !== L.expect.panels || CHECK.southFacing !== L.expect.panels) CHECK.problems.push('panels ' + CHECK.panels + ', south-facing ' + CHECK.southFacing);
+  if (CHECK.legs !== L.expect.legs || CHECK.legsInside !== L.expect.legs) CHECK.problems.push('legs ' + CHECK.legs + ', inside ' + CHECK.legsInside);
+  if (CHECK.problems.length) console.error('LAYOUT CHECK: ' + CHECK.problems.join('; '));
+})();
+
+// ======================================================================= labels
+function tblLbl(name, dh) { var I = TBL[name], R0 = I.rows[0], R1 = I.rows[1], y = (R0.y0 + R1.y1) / 2, x = (Math.min(R0.x0, R1.x0) + Math.max(R0.x1, R1.x1)) / 2; return I.F.W(x, y, I.hp(y) + (dh || 0.5)); }
+var LABELS = {
+  hos:   { p: tblLbl('HO south'), t: 'HO building · south table', s: '8 + 6 panels' },
+  hom:   { p: tblLbl('HO middle'), t: 'HO building · middle table', s: '2 + 5 panels' },
+  hon:   { p: tblLbl('HO north'), t: 'HO building · north table', s: '8 + 8 panels' },
+  uts:   { p: tblLbl('Utilities south'), t: 'Utilities · south table', s: '7 + 7 panels' },
+  utn:   { p: tblLbl('Utilities north'), t: 'Utilities · north table', s: '7 + 7 panels' },
+  ho:    { p: FH.W(6.1, 11.2, HO.roof_m + 4.2), t: 'HO building', s: '37 × 710 Wp = 26.27 kWp' },
+  ut:    { p: FU.W(6.0, 7.8, UT.roof_m + 3.8), t: 'Utilities building', s: '28 × 710 Wp = 19.88 kWp' },
+  dg:    { p: FH.W(1.85, 10.85, HO.roof_m + 2.9), t: 'DG / services enclosure', s: 'Kept clear' },
+  acn:   { p: FH.W(6.0, 21.6, HO.roof_m + 1.3), t: 'AC units', s: 'Kept clear along the north parapet' },
+  shed:  { p: FU.W(-0.3, 12.5, UT.roof_m + UT.shed_wall_above_terrace_m + 0.3), t: 'Neighbouring shed wall', s: '3.1 m above the terrace' },
+  stubs: { p: FU.W(6.4, 14.9, UT.roof_m + 1.25), t: 'RCC column stubs', s: 'Legs placed clear of every stub' },
+  vrv:   { p: FU.W(9.7, 0.8, UT.roof_m + 2.2), t: 'VRV units + tanks', s: 'Kept clear' },
+  colsH: { p: FH.W(6.363, 18.6, HO.roof_m + 0.95), t: 'One column under each row', s: 'Rafters 2.5–3 m apart · base plate under every column' },
+  colsU: { p: FU.W(5.3, 10.05, UT.roof_m + 0.85), t: 'One column under each row', s: 'Rafters about 2.9 m apart, clear of the stubs' },
+  low:   { p: FH.W(1.0, 1.03, HO.roof_m + 1.25), t: 'Lowest edge 3 ft', s: 'Above the 3 ft parapet' },
+};
+var labelBox = document.getElementById('labels');
+Object.keys(LABELS).forEach(function (k) {
+  var d = document.createElement('div'); d.className = 'lbl';
+  d.innerHTML = LABELS[k].t + (LABELS[k].s ? '<small>' + LABELS[k].s + '</small>' : '');
+  labelBox.appendChild(d); LABELS[k].el = d;
+});
+var labelsOn = true, visibleLabels = null;
+var tmpV = new THREE.Vector3();
+function updateLabels() {
+  var w = canvas.clientWidth, h = canvas.clientHeight;
+  Object.keys(LABELS).forEach(function (k) {
+    var Lb = LABELS[k], show = labelsOn && (!visibleLabels || visibleLabels.indexOf(k) >= 0);
+    if (show) {
+      tmpV.copy(Lb.p).project(camera);
+      show = tmpV.z < 1 && Math.abs(tmpV.x) < 0.95 && Math.abs(tmpV.y) < 0.92 && camera.position.distanceTo(Lb.p) < 160;
+      if (show) { Lb.el.style.left = ((tmpV.x + 1) / 2 * w) + 'px'; Lb.el.style.top = ((1 - tmpV.y) / 2 * h - 14) + 'px'; }
+    }
+    Lb.el.style.display = show ? 'block' : 'none';
+  });
+}
+
+// ======================================================================= compass
+var needle = document.getElementById('needle'), nlabel = document.getElementById('nlabel');
+var cTarget = new THREE.Vector3();
+function updateCompass() {
+  var f = new THREE.Vector3(); camera.getWorldDirection(f);
+  if (Math.hypot(f.x, f.z) < 1e-3) f.copy(camera.up).applyQuaternion(camera.quaternion);
+  var ang = Math.atan2(-f.x, -f.z);
+  if (!isFinite(ang)) ang = 0;
+  needle.setAttribute('transform', 'rotate(' + (ang * 180 / Math.PI).toFixed(1) + ')');
+  nlabel.setAttribute('x', (Math.sin(ang) * 39).toFixed(1)); nlabel.setAttribute('y', (-Math.cos(ang) * 39).toFixed(1));
+}
+var capEl = document.getElementById('caption'), capT = capEl.querySelector('.t'), capS = capEl.querySelector('.s');
+function setCaption(t, s) { capT.textContent = t || ''; capS.textContent = s || ''; capEl.style.opacity = t ? 1 : 0; }
+
+// ======================================================================= views (stills + buttons)
+function H(x, y, h) { return FH.W(x, y, h).toArray(); }
+function U(x, y, h) { return FU.W(x, y, h).toArray(); }
+var MID = FH.W(-4, 2, 4).lerp(FU.W(12, 14, 4), 0.5);       // between the two buildings
+function Wt(e, n, h) { return [MID.x + e, h, MID.z - n]; }
+var TITLE = 'Netafim Irrigation India Pvt Ltd — 46.15 kWp';
+var VIEWS = {
+  aerialse: { file: '01 aerial south-east', p: Wt(34, -38, 34), t: Wt(1, 2, 4), cap: [TITLE, 'Aerial view from the south-east · 65 × 710 Wp on five 2-row tables, all facing south at 10°'], lab: ['ho', 'ut'] },
+  aerialsw: { file: '02 aerial south-west', p: Wt(-34, -34, 32), t: Wt(2, 3, 4), cap: [TITLE, 'Aerial view from the south-west · Utilities building in front, HO building behind'], lab: ['ho', 'ut', 'shed'] },
+  aerialn:  { file: '03 aerial north', p: Wt(8, 44, 32), t: Wt(1, 0, 4), cap: [TITLE, 'Aerial view from the north · the panels sit low, just above the 3 ft parapets'], lab: ['ho', 'ut', 'acn'] },
+  top:      { file: '04 top view', p: Wt(0.5, -0.5, 74), t: Wt(0.5, 0, 0), fov: 34, cap: ['Top view · north ↑', 'HO building 8+6, 2+5, 8+8 = 37 · Utilities 7+7, 7+7 = 28 · total 65 × 710 Wp = 46.15 kWp'], lab: ['hos', 'hom', 'hon', 'uts', 'utn'] },
+  ho:       { file: '05 HO building close-up', p: H(22, -9, HO.roof_m + 13), t: H(6.0, 10.5, HO.roof_m + 0.5), fov: 46, cap: ['HO building · 37 panels = 26.27 kWp', 'Three 2-row tables, lowest edge 3 ft, walkways between tables for cleaning · DG enclosure and AC units kept clear'], lab: ['hos', 'hom', 'hon', 'dg', 'acn'] },
+  ut:       { file: '06 Utilities building close-up', p: U(20, -9, UT.roof_m + 11), t: U(6.0, 7.6, UT.roof_m + 0.4), fov: 46, cap: ['Utilities building · 28 panels = 19.88 kWp', 'Two 2-row tables of 7 + 7, lowest edge 3 ft · shed wall, VRVs, tanks and AC frames kept clear'], lab: ['uts', 'utn', 'shed', 'vrv'] },
+  structho: { file: '07 structure under the HO panels', p: H(15.0, 15.6, HO.roof_m + 2.2), t: H(5.5, 19.0, HO.roof_m + 0.45), fov: 50, cap: ['Structure · under the HO north table', 'One column under each row · rafters 2.5–3 m apart · base plate under every column · no cross bracing'], lab: ['colsH'], notrees: true },
+  structut: { file: '08 structure under the Utilities panels', p: U(14.6, 8.35, UT.roof_m + 2.1), t: U(4.0, 11.0, UT.roof_m + 0.35), fov: 50, cap: ['Structure · under the Utilities north table', 'Columns placed clear of the RCC stubs; the stubs stay under the panels, well behind the low edge'], lab: ['colsU', 'stubs'], notrees: true },
+  approach: { file: '09 approach from the road', p: H(18.5, -16, 1.7), t: H(6, 8, 6.5), fov: 52, cap: ['Approach from the road at eye level', 'The panels sit low behind the parapets: barely visible from the ground'], lab: ['ho'] },
+};
+
+// ======================================================================= orbit controls (mouse + touch)
+var ctl = { target: new THREE.Vector3(0, 4, 0), r: 70, th: 0.8, ph: 1.0 };
+function setFrom(pos, tg) {
+  ctl.target.copy(tg);
+  var d = pos.clone().sub(tg); ctl.r = d.length();
+  ctl.ph = Math.acos(Math.max(-1, Math.min(1, d.y / ctl.r))); ctl.th = Math.atan2(d.x, d.z);
+}
+function applyCtl() {
+  ctl.ph = Math.max(0.02, Math.min(1.54, ctl.ph)); ctl.r = Math.max(2.5, Math.min(260, ctl.r));
+  var s = Math.sin(ctl.ph);
+  camera.position.set(ctl.target.x + ctl.r * s * Math.sin(ctl.th), ctl.target.y + ctl.r * Math.cos(ctl.ph), ctl.target.z + ctl.r * s * Math.cos(ctl.th));
+  if (camera.position.y < 0.6) camera.position.y = 0.6;
+  camera.lookAt(ctl.target);
+  cTarget.copy(ctl.target);
+}
+var anim = null;
+if (!CAPTURE) {
+  var ptrs = {}, last = null;
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  canvas.addEventListener('pointerdown', function (e) { anim = null; canvas.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }; last = null; });
+  canvas.addEventListener('pointerup', function (e) { delete ptrs[e.pointerId]; last = null; });
+  canvas.addEventListener('pointercancel', function (e) { delete ptrs[e.pointerId]; last = null; });
+  canvas.addEventListener('pointermove', function (e) {
+    var p = ptrs[e.pointerId]; if (!p) return;
+    var ids = Object.keys(ptrs), dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (ids.length === 1) {
+      if (p.b === 2 || p.sh) pan(dx, dy); else { ctl.th -= dx * 0.006; ctl.ph -= dy * 0.006; }
+    } else if (ids.length === 2) {
+      var o = ptrs[ids[0] == e.pointerId ? ids[1] : ids[0]];
+      var dist = Math.hypot(e.clientX - o.x, e.clientY - o.y), mid = { x: (e.clientX + o.x) / 2, y: (e.clientY + o.y) / 2 };
+      if (last) { ctl.r *= last.d / dist; pan(mid.x - last.m.x, mid.y - last.m.y); }
+      last = { d: dist, m: mid };
+    }
+    p.x = e.clientX; p.y = e.clientY;
+  });
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); anim = null; ctl.r *= Math.exp(e.deltaY * 0.0012); }, { passive: false });
+}
+function pan(dx, dy) {
+  var k = ctl.r * 0.0016, right = new THREE.Vector3(), fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd); right.crossVectors(fwd, camera.up).normalize();
+  fwd.y = 0; fwd.normalize();
+  ctl.target.addScaledVector(right, -dx * k).addScaledVector(fwd, dy * k);
+}
+function setFov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function showTrees(on) { TREES.forEach(function (t) { t.visible = on; }); }
+function flyTo(name) {
+  var v = VIEWS[name]; setFov(v.fov || 42); showTrees(!v.notrees);
+  anim = { from: { p: camera.position.clone(), g: ctl.target.clone() }, to: { p: new THREE.Vector3().fromArray(v.p), g: new THREE.Vector3().fromArray(v.t) }, t0: performance.now(), dur: 1400 };
+  setCaption(v.cap[0], v.cap[1]); visibleLabels = v.lab || null;
+}
+
+function resize() {
+  var w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+function setCam(p, g) { camera.position.copy(p); camera.lookAt(g); cTarget.copy(g); }
+function renderNow() { camera.updateMatrixWorld(); updateLabels(); updateCompass(); renderer.render(scene, camera); }
+
+// capture hooks (render.mjs)
+window.__nrg3d = {
+  version: VERSION, views: Object.keys(VIEWS), files: Object.keys(VIEWS).map(function (k) { return VIEWS[k].file; }), check: CHECK,
+  view: function (name) { var v = VIEWS[name]; setFov(v.fov || 42); showTrees(!v.notrees); setCam(new THREE.Vector3().fromArray(v.p), new THREE.Vector3().fromArray(v.t)); setCaption(v.cap[0], v.cap[1]); visibleLabels = v.lab || []; renderNow(); return true; },
+};
+
+if (CAPTURE) {
+  window.__nrg3d.view('aerialse');
+} else {
+  setFrom(new THREE.Vector3().fromArray(VIEWS.aerialse.p), new THREE.Vector3().fromArray(VIEWS.aerialse.t));
+  setCaption(VIEWS.aerialse.cap[0], 'Drag to look around · buttons for the views');
+  visibleLabels = VIEWS.aerialse.lab;
+  document.querySelectorAll('[data-view]').forEach(function (b) { b.addEventListener('click', function () { flyTo(b.dataset.view); }); });
+  document.getElementById('tgLabels').addEventListener('click', function () { labelsOn = !labelsOn; this.classList.toggle('on', labelsOn); });
+  document.getElementById('tgBos').addEventListener('click', function () { bos.visible = !bos.visible; this.classList.toggle('on', bos.visible); });
+  (function loop(now) {
+    if (anim) {
+      var u = Math.min(1, (now - anim.t0) / anim.dur), e = u * u * (3 - 2 * u);
+      setFrom(anim.from.p.clone().lerp(anim.to.p, e), anim.from.g.clone().lerp(anim.to.g, e)); if (u >= 1) anim = null;
+    }
+    applyCtl();
+    renderNow();
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+})();
+</script>
+</body>
+</html>
