@@ -1,7 +1,9 @@
 <!doctype html>
 <!--
   Netafim Irrigation India Pvt Ltd — HO building + Utilities building — 65 x 710 Wp = 46.15 kWp — 3D viewer
-  Version: v1.0 (2026-12-27) · NRG Technologists
+  Version: v1.1 (2026-12-27) · NRG Technologists — v1.1 (owner markup): the neighbouring shed's gable end is the wall on the
+           Utilities west edge (highest at the middle, 3.1 m), its ridge runs west, away from the Utilities building.
+  v1.0 (2026-12-27)
   Framework: copied from ../satyen-gandhi (viewer v1.1): sky, light, materials, panel texture (thin edge line only), labels,
              compass, orbit controls and capture hooks. Buildings, tables and checks are new for this project.
   Design: approved 2D layout v1.2 (2 frame, 710 Wp only), inlined by build.mjs from "src/Netafim - layout v1.2.json" (LAYOUT).
@@ -22,7 +24,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Netafim 3D v1.0</title>
+<title>Netafim 3D v1.1</title>
 <style>
   :root { --ink:#0f172a; --muted:#475569; --accent:#f59e0b; --panel:#ffffffee; --line:#e2e8f0; }
   * { box-sizing:border-box; }
@@ -96,7 +98,7 @@
     </g>
     <text id="nlabel" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="800" fill="#0f172a">N</text>
   </svg>
-  <div id="note">Concept visualisation · terrace sizes from Google Maps; building facades and heights representative — verify on site · v1.0</div>
+  <div id="note">Concept visualisation · terrace sizes from Google Maps; building facades and heights representative — verify on site · v1.1</div>
 </div>
 
 <div id="ui">
@@ -118,7 +120,7 @@
 <script>
 (function () {
 'use strict';
-var VERSION = 'v1.0';
+var VERSION = 'v1.1';
 var Q = new URLSearchParams(location.search);
 var CAPTURE = Q.has('capture');
 if (CAPTURE) document.body.classList.add('capture');
@@ -380,18 +382,25 @@ var FH = Bld(HO), FU = Bld(UT);
   pad(FH, 14.2, 21.0, -26, 34, M.road);
   pad(FU, -1.5, 13.5, -1.5, 17.0, M.pave);
   pad(FU, 13.5, 19.0, -3, 17.0, M.pave);
-  // neighbouring gable shed west of the Utilities building: eave wall on the Utilities west edge, 3.1 m above its terrace
-  var eave = UT.roof_m + UT.shed_wall_above_terrace_m, ridge = eave + 2.4, x0 = -16, xr = -8;
-  FU.box(x0, 0, -2.5, 18.0, 0, eave, M.plaster);
-  var shape = new THREE.Shape([new THREE.Vector2(x0, eave), new THREE.Vector2(xr, ridge), new THREE.Vector2(0, eave)]);
-  var geo = new THREE.ExtrudeGeometry(shape, { depth: 20.5, bevelEnabled: false });   // gable prism along -z (= +y)
-  var gm = mesh(geo, M.plaster); gm.position.z = -18.0; FU.g.add(gm);   // extrudes along +z: y = 18.0 down to -2.5
-  [[x0, xr, eave, ridge], [xr, 0, ridge, eave]].forEach(function (s) {       // roof sheets
-    var len = Math.hypot(s[1] - s[0], s[3] - s[2]), m = box(len + 0.3, 0.05, 20.9, M.sheet);
-    m.position.set((s[0] + s[1]) / 2, (s[2] + s[3]) / 2 + 0.05, -(18.0 - 2.5) / 2); m.rotation.z = Math.atan2(s[3] - s[2], s[1] - s[0]); FU.g.add(m);
+  // neighbouring gable shed west of the Utilities building (v1.1, owner markup + site photos): its GABLE END is the wall on the
+  // Utilities west edge — highest (3.1 m above the Utilities terrace) at the middle, sloping down to the north and south ends;
+  // the ridge runs WEST, away from the Utilities building.
+  var SH = UT.shed, Re = UT.roof_m + SH.eave_above_terrace_m, Rr = UT.roof_m + SH.ridge_above_terrace_m;
+  var ys = SH.y0, yn = SH.y1, yr = SH.ridge_y, xw = -SH.length_m;
+  FU.box(xw, 0, ys, yn, 0, Re, M.plaster);                                  // shed walls up to the eaves
+  var shape = new THREE.Shape([new THREE.Vector2(ys, Re), new THREE.Vector2(yr, Rr), new THREE.Vector2(yn, Re)]);
+  var geo = new THREE.ExtrudeGeometry(shape, { depth: SH.length_m, bevelEnabled: false });
+  geo.rotateY(Math.PI / 2);                                                 // shape (y, h) -> local (x along the ridge, h, -y)
+  var gm = mesh(geo, M.plaster); gm.position.x = xw; FU.g.add(gm);          // gable triangle on the Utilities west edge (x = 0)
+  [[ys, yr], [yr, yn]].forEach(function (s, k) {                            // roof sheets on the two slopes (falling south and north)
+    var run = s[1] - s[0], len = Math.hypot(run, Rr - Re), m = box(SH.length_m + 0.3, 0.05, len + 0.3, M.sheet);
+    m.position.set(xw / 2 - 0.15, (Re + Rr) / 2 + 0.05, -(s[0] + s[1]) / 2);
+    m.rotation.x = (k === 0 ? 1 : -1) * Math.atan2(Rr - Re, run); FU.g.add(m);
   });
-  [3, 9, 15].forEach(function (y) {                      // turbo ventilators
-    var v = mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.5, 14), M.silo); v.position.set(-4, eave + 1.2 + 0.25, -y); FU.g.add(v);
+  var cap = box(SH.length_m + 0.3, 0.08, 0.35, M.grey); cap.position.set(xw / 2 - 0.15, Rr + 0.09, -yr); FU.g.add(cap);   // ridge cap
+  [-4, -9, -13].forEach(function (x) {                                       // turbo ventilators near the ridge
+    var hv = Rr - 0.9 * (Rr - Re) / (yr - ys) + 0.25;
+    var v = mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.5, 14), M.silo); v.position.set(x, hv, -(yr - 0.9)); FU.g.add(v);
   });
   // a few trees and trimmed palms, away from the panels (palms to be trimmed: shown below the terrace level)
   var r = mulberry(31);
@@ -480,7 +489,7 @@ var UTI = offsetPoly(UT.outer, -UT.wall_m);
   O.forEach(function (q) { F.box(q[0] - 0.18, q[0] + 0.18, q[1] - 0.18, q[1] + 0.18, 0.45, R - 0.3, M.cream); });
   facade(F, O, 1, function (i) { return i === 3; });                     // west face is against the shed
   var tf = F.prism(UTI, R, R + TILE, M.tile); tf.castShadow = false;
-  parapets(F, O, UT.parapet_m, function (i) { return i === 3; });          // the west side is the shed's eave wall
+  parapets(F, O, UT.parapet_m, function (i) { return i === 3; });          // the west side is the shed's gable wall
   // RCC column stubs (about 0.95 m)
   UT.stubs.forEach(function (s) { F.box(s[0], s[2], s[1], s[3], R + TILE, R + UT.stub_h, M.conc); });
   // AC frames and units along the shed wall
@@ -605,7 +614,7 @@ var LABELS = {
   ut:    { p: FU.W(6.0, 7.8, UT.roof_m + 3.8), t: 'Utilities building', s: '28 × 710 Wp = 19.88 kWp' },
   dg:    { p: FH.W(1.85, 10.85, HO.roof_m + 2.9), t: 'DG / services enclosure', s: 'Kept clear' },
   acn:   { p: FH.W(6.0, 21.6, HO.roof_m + 1.3), t: 'AC units', s: 'Kept clear along the north parapet' },
-  shed:  { p: FU.W(-0.3, 12.5, UT.roof_m + UT.shed_wall_above_terrace_m + 0.3), t: 'Neighbouring shed wall', s: '3.1 m above the terrace' },
+  shed:  { p: FU.W(-0.3, UT.shed.ridge_y, UT.roof_m + UT.shed.ridge_above_terrace_m + 0.4), t: 'Neighbouring shed · gable wall', s: 'Up to 3.1 m above the terrace' },
   stubs: { p: FU.W(6.4, 14.9, UT.roof_m + 1.25), t: 'RCC column stubs', s: 'Legs placed clear of every stub' },
   vrv:   { p: FU.W(9.7, 0.8, UT.roof_m + 2.2), t: 'VRV units + tanks', s: 'Kept clear' },
   colsH: { p: FH.W(6.363, 18.6, HO.roof_m + 0.95), t: 'One column under each row', s: 'Rafters 2.5–3 m apart · base plate under every column' },

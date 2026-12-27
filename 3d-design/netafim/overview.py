@@ -1,9 +1,9 @@
-# Version: v1.0 (2026-12-27) — builds "Netafim - 3D v1.0 - overview.png": all 9 stills on one sheet (3 x 3).
+# Version: v1.1 (2026-12-27) — builds "Netafim - 3D v1.1 - overview.png": all 9 stills on one sheet (3 x 3).
 # Framework copied from ../satyen-gandhi (overview.py v1.1).
 #   <venv with Pillow>/bin/python overview.py
 import glob, os
 from PIL import Image, ImageDraw, ImageFont
-V = 'v1.0'
+V = 'v1.1'
 P = 'Netafim - 3D ' + V
 here = os.path.dirname(os.path.abspath(__file__))
 files = sorted(glob.glob(os.path.join(here, 'output', 'stills', f'{P} - *.png')))

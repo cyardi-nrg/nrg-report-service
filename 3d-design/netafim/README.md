@@ -1,3 +1,4 @@
+<!-- Version: v1.1 (2026-12-27): 3D v1.1 — the neighbouring shed's gable end is the wall on the Utilities west edge (highest, 3.1 m, at the middle); its ridge runs west, away from the Utilities building (owner markup). v1.0 files kept. -->
 <!-- Version: v1.0 (2026-12-27) — README for the Netafim Irrigation India Pvt Ltd 3D model (65 x 710 Wp = 46.15 kWp), NRG Technologists. -->
 # Netafim Irrigation India Pvt Ltd: 65 × 710 Wp rooftop solar, 3D model and views
 
@@ -48,7 +49,7 @@ The framework is copied from `../satyen-gandhi` (viewer, build, render, overview
 
 **Assumed:**
 - roof heights: HO 7.4 m (G+1), Utilities 4.6 m;
-- building look and the neighbouring shed's roof (only its eave wall, 3.1 m above the Utilities terrace, comes from the site visit).
+- building look. The neighbouring shed (v1.1, owner markup and site photos): its gable end is the wall on the Utilities west edge. That wall is 3.1 m above the terrace at the middle and about 1 m at the ends, and the ridge runs west. The 1 m end height is assumed.
 
 **Open on site:**
 - stub height (taken as 0.95 m);

@@ -1,4 +1,4 @@
-// Version: v1.2 (2026-12-27) — writes "src/Netafim - layout v1.2.json": the approved 2D layout v1.2 for Netafim Irrigation India
+// Version: v1.2.1 (2026-12-27; v1.2.1: shed gable data for 3D v1.1, panels unchanged) — writes "src/Netafim - layout v1.2.json": the approved 2D layout v1.2 for Netafim Irrigation India
 // Pvt Ltd (2 frame, 710 Wp only: HO building 37 + Utilities building 28 = 65 panels = 46.15 kWp), for the 3D viewer.
 // Sizes and south from Google Maps (29.9 px per m), equipment from the site photos, owner markups of 26-12-2026.
 // Building frame: x = m across (east side), y = m along (north side), origin = SW outer corner of the building.
@@ -32,7 +32,9 @@ for (const y of [0.8, 5.5, 10.2, 14.9]) for (const x of [2.8, 6.4, 11.2]) {
 const UT = {
   key: 'UT', name: 'Utilities building', bearing_deg: -17, origin_px: [245, 1335], roof_m: 4.6, parapet_m: 0.74, wall_m: 0.23,
   outer: [[0,0],[12.0,0],[12.0,15.6],[0,15.6]],
-  stubs, stub_h: 0.95, shed_wall_above_terrace_m: 3.1,
+  stubs, stub_h: 0.95,
+  // neighbouring shed (3D v1.1, owner markup 27-12-2026): its gable end is the wall on the west edge (x = 0); ridge runs west at y = ridge_y
+  shed: { y0: -1.0, y1: 16.6, ridge_y: 7.8, ridge_above_terrace_m: 3.1, eave_above_terrace_m: 1.0, length_m: 16 },
   ac_strip: [0.23, 0.6, 1.2, 15.0],                                        // AC frames / units along the shed wall
   vrv: [[8.3,0.35,9.6,1.25],[9.8,0.35,11.1,1.25]], vrv_h: 1.8,
   tanks: [{ c: [7.1, 1.1], d: 1.5, h: 1.6, colour: 'black' }, { c: [2.0, 1.2], d: 1.2, h: 1.8, colour: 'white' }],

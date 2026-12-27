@@ -1,7 +1,7 @@
-// Version: v1.0 (2026-12-27) — renders the still views (PNG, 1920x1080) for Netafim Irrigation India Pvt Ltd (65 x 710 Wp) from the
+// Version: v1.1 (2026-12-27) — renders the still views (PNG, 1920x1080) for Netafim Irrigation India Pvt Ltd (65 x 710 Wp) from the
 // built viewer, using headless Chromium (Playwright, swiftshader). Framework copied from ../satyen-gandhi (render.mjs v1.1).
 // Stills only — no video for this project unless the owner asks.
-//   node build.mjs && node render.mjs            -> output/stills/"Netafim - 3D v1.0 - NN <view>.png"
+//   node build.mjs && node render.mjs            -> output/stills/"Netafim - 3D v1.1 - NN <view>.png"
 //   node render.mjs --only structho,ut             -> just those views
 // Stops with an error if the layout check in the viewer fails (65 panels as 37 + 28, 2 rows per table, rafter spacing, every
 // leg inside the parapet and clear of the DG enclosure, AC units, VRVs, tanks and RCC stubs).
@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 let playwright;
 try { playwright = require('playwright'); } catch { playwright = require('/opt/node22/lib/node_modules/playwright'); }
 
-const VERSION = 'v1.0';
+const VERSION = 'v1.1';
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, 'output');
 mkdirSync(join(out, 'stills'), { recursive: true });
