@@ -1,18 +1,18 @@
-# Parklane Solitaire - step 3 sheet: walkways + straight panel columns (walksheet.py v1.1, 2026-12-27: real cabin shadows incl. east / west wedges)
-# Reads src/walk v1.1.json (walk.py v1.0) and the step 1 / step 2 totals for the summary.
+# Parklane Solitaire - step 3 sheet: walkways + straight panel columns (walksheet.py v1.2, 2026-12-27: real cabin shadows; 2-3 row tables only, no frames of 5 panels or fewer)
+# Reads src/walk v1.2.json (walk.py v1.0) and the step 1 / step 2 totals for the summary.
 import json, math, sys
 from PIL import Image, ImageDraw, ImageFont
 OPT = sys.argv[1] if len(sys.argv) > 1 else 'one'          # 'one' = one grid per wing, 'split' = north wing 2 grids
-L = json.load(open('src/walk v1.1.json')); MX = json.load(open('src/tile v1.1.json')); S2 = json.load(open('src/retile3m v1.2.json'))
-VER = 'v1.1'; FLATS = 84
+L = json.load(open('src/walk v1.2.json')); MX = json.load(open('src/tile v1.1.json')); S2 = json.load(open('src/retile3m v1.2.json'))
+VER = 'v1.2'; FLATS = 84
 def F(sz, b=False): return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf' % ('-Bold' if b else ''), sz)
 NAVY, GREY = (11,31,75), (90,90,90)
 W, H = 2400, 1660
 im = Image.new('RGB', (W, H), 'white'); d = ImageDraw.Draw(im, 'RGBA')
 logo = Image.open('../../design-lab/worker/viewer/nrg-logo.png').convert('RGBA'); logo.thumbnail((92, 92)); im.paste(logo, (40, 24), logo)
-d.text((150, 26), 'Parklane Solitaire - step 3 %s - walkways for cleaning, panel columns in straight lines' % VER, font=F(40, True), fill=NAVY)
-d.text((150, 82), 'Structure 3 m high · no panels on the cabins or in their shade (north, east and west, 21 Dec 10 am - 2 pm) · tables 1-2 rows deep, walkway 0.6 m / 1.0 m behind '
-       '(no table shades the next) · portrait only, 10° tilt', font=F(21), fill=GREY)
+d.text((150, 26), 'Parklane Solitaire - step 3 %s - 2 and 3 row frames, walkways, straight columns' % VER, font=F(40, True), fill=NAVY)
+d.text((150, 82), 'Structure 3 m high · no panels on cabins or in their shade (N, E, W; 21 Dec 10-2) · 2 or 3 row frames only, no groups of 5 or fewer, '
+       'walkway 1.0 m / 1.5 m behind · portrait only, 10° tilt', font=F(21), fill=GREY)
 def plan(key, X0, Y0, S, title):
     K = L[key]; pw, pd = K['pw'], K['pd']; T = lambda p: (X0 + (p[0] + 0.5) * S, Y0 + (35.6 - p[1]) * S)
     d.text((X0, Y0 - 52), title, font=F(30, True), fill=NAVY)
@@ -51,9 +51,7 @@ def pf(n, wp): k = n // FLATS; return '%d per flat = %.2f kWp per flat, spare %d
 alt = 'split' if OPT == 'one' else 'one'
 rows = [('Step 1: whole roof tiled end to end', pk(MX['roof_625']['total'], .625), pk(MX['roof_710']['total'], .710)),
         ('Step 2: minus cabins + their shade (3 m)', pk(S2['roof_625']['total'], .625), pk(S2['roof_710']['total'], .710)),
-        ('Step 3: plus walkways, straight columns', pk(a, .625), pk(b, .710)),
-        ('   north wing with its own grid each side of C2' if alt == 'split' else '   one grid for the whole north wing',
-         pk(L['625_' + alt]['total'], .625), pk(L['710_' + alt]['total'], .710)),
+        ('Step 3: 2-3 row frames, walkways', pk(a, .625), pk(b, .710)),
         ('Option 1: common 70 kW', '112 panels = 70.0 kWp' if a >= 112 else 'max %.1f kWp' % (a * .625), '99 panels = 70.3 kWp' if b >= 99 else 'max %.1f kWp' % (b * .710)),
         ('Option 2: panels per flat (step 3)', pf(a, .625), pf(b, .710))]
 for r, row in enumerate(rows):
