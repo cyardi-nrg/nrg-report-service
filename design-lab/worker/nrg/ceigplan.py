@@ -11,6 +11,8 @@
 #   pits named EPDC / EPAC / EPLA; on the earthing sheet the lightning arrester's range circle (with a small
 #   whole-site view, and the distance to the farthest module checked against it), the general notes, and
 #   module-to-module / structure earthing in the legend
+# v1.16.2 (owner): earth cable sizes as on the approved sheets — 16 sq mm for inverter / ACDB, 4 sq mm module to module;
+#   a panel table can carry its own count label ('countLabel') and a roof its own size labels ('dimW', 'dimH')
 import math
 
 from nrg.ceigkit import (T, TL, R, L, C, table, sym_module, sym_inverter, sym_la, sym_pit, sym_meter, sym_fire, sym_box, pit_label, compass,
@@ -94,10 +96,10 @@ def _dims(P: Plan, d):
         (a, b), (c, e) = P(x0, y0), P(x1, y1)
         if c - a > 60:
             o.append(L(a, b - 10, c, b - 10, '#1f3bb8', 0.6) + L(a, b - 14, a, b - 6, '#1f3bb8', 0.6) + L(c, b - 14, c, b - 6, '#1f3bb8', 0.6))
-            o.append(T((a + c) / 2, b - 13, f'{(x1 - x0) * 1000:,.0f} MM *', 7, 'middle', fill='#1f3bb8'))
+            o.append(T((a + c) / 2, b - 13, r.get('dimW') or f'{(x1 - x0) * 1000:,.0f} MM *', 7, 'middle', fill='#1f3bb8'))
         if e - b > 60:
             o.append(L(a - 10, b, a - 10, e, '#1f3bb8', 0.6))
-            o.append(T(a - 13, (b + e) / 2, f'{(y1 - y0) * 1000:,.0f} MM *', 7, 'middle', fill='#1f3bb8', rot=-90))
+            o.append(T(a - 13, (b + e) / 2, r.get('dimH') or f'{(y1 - y0) * 1000:,.0f} MM *', 7, 'middle', fill='#1f3bb8', rot=-90))
     return o
 
 
@@ -110,7 +112,7 @@ def _counts(P: Plan, d):
             continue
         x, y = P((min(p[0] for p in pts) + max(p[0] for p in pts)) / 2, (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2)
         o.append(f'<text x="{x:.1f}" y="{y + 3:.1f}" font-size="9" text-anchor="middle" font-weight="bold" fill="#d62828" stroke="#fff" '
-                 f'stroke-width="2.5" paint-order="stroke">{len(a["_mods"])} MODULES</text>')
+                 f'stroke-width="2.5" paint-order="stroke">{a.get("countLabel") or str(len(a["_mods"])) + " MODULES"}</text>')
     return o
 
 
@@ -240,27 +242,27 @@ def sheet_earthing(d) -> str:
     o.append(tb)
     o.append(_frame_note(P))
     rows = [(lambda x, y: sym_module(x, y), 'SOLAR MODULES'),
-            (lambda x, y: sym_inverter(x, y), 'STRING INVERTER — 25 SQ MM Cu TO EPAC'),
-            (lambda x, y: sym_box(x, y, 'ACDB', '#c026d3', '#fae8ff'), 'AC DISTRIBUTION BOX — 25 SQ MM Cu TO EPAC'),
+            (lambda x, y: sym_inverter(x, y), 'STRING INVERTER — 16 SQ MM Cu TO EPAC'),
+            (lambda x, y: sym_box(x, y, 'ACDB', '#c026d3', '#fae8ff'), 'AC DISTRIBUTION BOX — 16 SQ MM Cu TO EPAC'),
             (lambda x, y: sym_box(x, y, 'DCDB', '#0e7490', '#ecfeff'), 'DC DISTRIBUTION BOX'),
             (lambda x, y: L(x - 20, y, x + 20, y, EARTH_COL, 2), 'EARTH CABLE, DC & AC (16 SQ MM Cu, STRUCTURE TO EPDC)'),
             (lambda x, y: L(x - 20, y, x + 20, y, LA_COL, 2, '8,4'), 'EARTH CABLE FOR LA (50 SQ MM Cu TO EPLA)'),
             (lambda x, y: sym_pit(x, y), 'EARTHING PIT (IS 3043)'),
             (lambda x, y: sym_la(x, y + 4, 0.6), 'LIGHTNING ARRESTER (ESE)'),
             (lambda x, y: C(x, y, 7, LA_COL, 0.8), 'LA RANGE'),
-            (lambda x, y: L(x - 20, y, x + 20, y, '#166534', 3), 'MODULE TO MODULE EARTHING CABLE (6 SQ MM Cu)'),
+            (lambda x, y: L(x - 20, y, x + 20, y, '#166534', 3), 'MODULE TO MODULE EARTHING CABLE (4 SQ MM Cu)'),
             (lambda x, y: L(x - 20, y, x + 20, y, '#86efac', 2), 'MMS TO MMS EARTHING CABLE (16 SQ MM Cu)'),
             (lambda x, y: sym_fire(x, y + 1), 'FIRE EXTINGUISHER')]
     tb, yl = legend_block(46, 'LEGENDS', rows, rh=16)
     tb2, yl = system_block(d['system'], yl + 8)
     notes = ['1. PV YARD EARTHING GRID IS DONE WITH 16 SQ MM COPPER EARTHING CABLE.',
-             '2. INVERTER & ACDB EARTHING IS DONE WITH 25 SQ MM COPPER EARTHING CABLE.',
+             '2. INVERTER & ACDB EARTHING IS DONE WITH 16 SQ MM COPPER EARTHING CABLE.',
              '3. LA EARTHING IS DONE WITH 50 SQ MM COPPER EARTHING CABLE, KEPT 1 M CLEAR OF DC / AC CABLES.',
              '4. TOTAL EARTH RESISTANCE OF THE EARTHING SYSTEM SHOULD BE LESS THAN 1 Ω.',
              '5. TOTAL 3 Nos. EARTH ELECTRODES ARE USED: EPDC, EPAC, EPLA.',
              '6. MIN. DISTANCE FROM ONE EARTH PIT TO THE NEXT SHOULD BE 3 M.',
              '7. 17.2 MM DIA X 3 M LENGTH COPPER BONDED ELECTRODE, WITH CHEMICAL BACKFILL, IS USED FOR EARTHING.',
-             '8. MODULE TO MODULE EARTHING IS DONE WITH 1 CORE 6 SQ MM COPPER EARTHING CABLE.',
+             '8. MODULE TO MODULE EARTHING IS DONE WITH 1 CORE 4 SQ MM COPPER EARTHING CABLE.',
              '9. EARTH PIT LOCATION IS INDICATIVE AND MAY VARY AS PER ACTUAL SITE CONDITIONS.',
              '10. AFTER A JOINT, CABLE SLEEVE SHOULD BE APPLIED.',
              '11. ALL EQUIPMENT SHOULD BE CONNECTED TO THE NEAREST EARTH GRID AND EARTHED,',

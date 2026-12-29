@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.2, 2026-12-29)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.3, 2026-12-29)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -38,7 +38,10 @@ The owner is not a coder. These rules come from the owner's corrections on real 
   and current capacity, ACDB (SPD, lamps, contactor, NVR, breaker), solar meter, net meter, inverter and module legends.
 - Earthing layout: three pits named EPDC, EPAC, EPLA, 3 m apart; LA with its range circle; pit section as per IS 3043;
   general notes. Equipment layout: roof sizes in mm, module count on each table, inverter + ACDB + DCDB + fire extinguisher.
-- Open with the owner (do not change without asking): earth cable sizes (Ankit 16 / 4 sq mm, ours 25 / 6 sq mm).
+- Earth cable sizes (owner, 29-12-2026): 16 sq mm Cu for structure, inverter and ACDB; 4 sq mm Cu module to module;
+  50 sq mm Cu for the LA.
+- SLD: the inverter is a compact box under the AC line, never stretched across the sheet (owner, 29-12-2026).
+- When Ankit has already drawn a site, use his panel layout (row groups, walkways, roof shape, pit positions).
 
 ## Order of work and deliverables
 1. 2D layout first, for approval. 2. Then 3D views (Design Lab viewer look, NRG branding).

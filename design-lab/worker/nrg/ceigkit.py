@@ -228,7 +228,7 @@ def module_ground_detail(x, y):
               ('AL GROUNDING LUG (BIMETALLIC)', x + 150, y + 104), ('NUT', x + 150, y + 116)]
     for s, lx, ly in labels:
         o.append(L(lx - 6, ly - 3, lx + 40, ly + 12 - 10, '#1f3bb8', 0.6) + T(lx + 44, ly + 4, s, 7, fill='#1f3bb8'))
-    o.append(L(x + 98, y + 66, x + 40, y + 140, '#1f3bb8', 0.6) + T(x + 6, y + 150, '6 SQ.MM COPPER EARTHING CABLE', 7, fill='#1f3bb8'))
+    o.append(L(x + 98, y + 66, x + 40, y + 140, '#1f3bb8', 0.6) + T(x + 6, y + 150, '4 SQ.MM COPPER EARTHING CABLE', 7, fill='#1f3bb8'))
     o.append(R(x + 40, y + 168, 210, 22, rx=6) + T(x + 145, y + 183, 'MODULE GROUNDING DETAIL', 11, 'middle'))
     return ''.join(o)
 

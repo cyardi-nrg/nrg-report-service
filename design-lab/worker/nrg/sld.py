@@ -216,8 +216,12 @@ def sheet_sld(d: dict) -> str:
     # ---- inverters across the bottom band
     x_a, x_b = 44, 1250
     gap = 18
-    inv_w = (x_b - x_a - gap * (n_inv - 1)) / n_inv
-    inv_x = [x_a + k * (inv_w + gap) for k in range(n_inv)]
+    # v1.16.2 (owner): an inverter is a compact box under the AC line, never stretched across the sheet —
+    # about 38 units per DC input (so the strings stay readable), and the group is centred under the ACDB
+    inv_w = min((x_b - x_a - gap * (n_inv - 1)) / n_inv, max(300, int(inv['mppts']) * int(inv['inputsPerMppt']) * 38))
+    tot_w = n_inv * inv_w + gap * (n_inv - 1)
+    x_s = min(max(cx - tot_w / 2, x_a), x_b - tot_w)
+    inv_x = [x_s + k * (inv_w + gap) for k in range(n_inv)]
     bus_l, bus_r = min(cx, inv_x[0] + inv_w / 2), max(cx, inv_x[-1] + inv_w / 2)
     o.append(L(max(476, bus_l), 690, min(1004, bus_r), 690, '#000', 3))
     o.append(T(max(478, bus_l) + 2, 685, f'{V} V BUS', 6.5))
@@ -284,7 +288,7 @@ def sheet_sld(d: dict) -> str:
         if compact:
             o.append(T(x0 + 4, dy0 + 30, 'DC SPD + DC MCB PER INPUT', 6.5))
     o.append(T(x_b, iy0 - 5, '* NOTE: EARTH FAULT PROTECTION (RCMU) & DC SPD TYPE II ARE ALSO INBUILT IN THE INVERTER', 7, 'end', 'bold', RED))
-    o.append(T(44, 1150, f"{len(d['strings'])} STRINGS, {d['modules']} MODULES ON {n_inv} × {model}.  STRING CABLES: 1R X 1C X 4 SQ.MM XLPO UV Cu (EN 50618); "
+    o.append(T(44, 1150, f"{len(d['strings'])} STRINGS, {d['modules']} MODULES ON {n_inv} × {model}.  STRING CABLES: 1R X 1C X {' / '.join(map(str, z['dc_sizes']))} SQ.MM XLPO UV Cu (EN 50618); "
                          f"Y-PAIR HOME RUNS: 1R X 1C X 6 SQ.MM — FOR +VE & –VE.", 6.8, fill='#333'))
 
     # ---- left column: note, cable details, design check, schedule
@@ -313,7 +317,7 @@ def sheet_sld(d: dict) -> str:
         rows.append((['1R X 1C X 4 SQ MM (LEGS)', f"+ {' / '.join(map(str, z['y_sizes']))} SQ MM (HOME RUN)"], [f"55 / {' / '.join(f'{DC_AMPS.get(q, 0)}' for q in z['y_sizes'])} A **"],
                      ['Y-CONNECTOR TO', 'DCDB / INVERTER'], ['XLPO UV Cu. CABLE', 'FOR +VE & –VE']))
     rows += [(['1R X 1C X 16 SQ MM'], ['—'], ['PV STRUCTURE', 'TO EPDC'], ['Cu EARTH CABLE']),
-             (['1R X 1C X 25 SQ MM'], ['—'], ['INVERTER / ACDB', 'TO EPAC'], ['Cu EARTH CABLE']),
+             (['1R X 1C X 16 SQ MM'], ['—'], ['INVERTER / ACDB', 'TO EPAC'], ['Cu EARTH CABLE']),      # v1.16.2 (owner): 16 sq mm, as on the approved sheets
              (['1R X 1C X 50 SQ MM'], ['—'], ['LA TO EPLA'], ['Cu EARTH CABLE'])]
     tb, y = table(44, 124 + NB, [118, 62, 100, 120], rows, rh=17, size=7.2, head='CABLE DETAILS')
     o.append(tb)
