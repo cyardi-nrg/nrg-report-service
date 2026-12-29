@@ -1,3 +1,4 @@
+# Version: v1.2 (2026-12-29) — owner: stringing is (15 + 15) × 4 — four Y pairs of two 15-module strings
 # Version: v1.1 (2026-12-29) — owner: Ankit's panel layout (row groups, walkways, roof shape, pit positions); earthing 16 / 4 sq mm
 # Version: v1.0 (2026-12-29) — Express Cranes (Express Eng. Con. Pvt Ltd) 75 kWp: CEIG sheets 01 SLD, 02 equipment
 # layout, 03 earthing layout, drawn with the Design Lab worker's own sheet code (design-lab/worker/nrg, v1.16.2).
@@ -14,7 +15,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'design-lab', 'worker'))
 from shapely.geometry import Polygon
 from nrg import sld, ceigplan
 
-VERSION = 'v1.1'
+VERSION = 'v1.2'
 OUT = os.path.join(HERE, 'output')
 os.makedirs(OUT, exist_ok=True)
 
@@ -65,8 +66,12 @@ items = {
 roof = Polygon([(0, 0), (RW, 0), (RW + BULGE, FACE), (RW, 2 * FACE), (0, 2 * FACE), (-BULGE, FACE)])
 site = types.SimpleNamespace(roofs=[{'poly': roof, 'dimW': '15,807 MM (NORTH & SOUTH ENDS)', 'dimH': '2 X 15,871 MM (EACH FACE)'}], inverter=INV, obstacles=[])
 
-# ---- electrical: 6 strings of 20, one per MPPT
-strings = [{'id': f'S{i + 1}', 'n': 20, 'inverter': 1, 'mppt': i + 1, 'input': 1, 'pair': None, 'vdPct': 1.0, 'sq': 6} for i in range(6)]
+# ---- electrical (owner, v1.2): (15 + 15) × 4 — four Y pairs, each two strings of 15 modules joined by a Y-connector
+# on the roof, one 6 sq mm home run per pair to MPPT 1–4 (4 in / 4 out DCDB); MPPT 5 and 6 spare.
+# (v1.0–1.1 drew 6 strings of 20, one per MPPT.)
+strings = [{'id': f'Y{i + 1}-{ab}', 'n': 15, 'inverter': 1, 'mppt': i + 1, 'input': 1, 'pair': f'Y{i + 1}', 'vdPct': 1.0, 'sq': 4}
+           for i in range(4) for ab in 'AB']
+PAIRS = [{'id': f'Y{i + 1}', 'homeSq': 6} for i in range(4)]
 inv = {'model': 'GW60KS-MT', 'make': 'GOODWE', 'acKw': 60, 'count': 1, 'vmax': 1100, 'mpptMin': 200, 'mpptMax': 950, 'mppts': 6, 'inputsPerMppt': 2,
        'imaxPerMppt': 30, 'iscMaxPerMppt': 38, 'iacMax': 96}
 mod = {'name': 'ADANI 625 Wp', 'voc': 49.73, 'vmp': 41.45, 'isc': 13.70, 'imp': 13.16, 'tcVoc': -0.25}
@@ -79,7 +84,7 @@ system = [('SITE LOCATION', '22.245145, 73.180143'), ('DC CAPACITY', '75.00 kWp'
           ('MODULE CAPACITY', '625 Wp (ADANI)'), ('MODULE DIMENSION (L X W X H)', '2279 X 1133 X 35 mm'), ('TOTAL PV MODULES', '120 Nos.'),
           ('INVERTER CAPACITY', '60 kW (GOODWE GW60KS-MT) 1 No.'), ('AZIMUTH / TILT', 'NORTH & SOUTH FACE, 10° (ROOF SLOPE)')]
 d = {'lt': {'gridV': 415}, 'info': info, 'system': system, 'site': site, 'arrays': arrays, 'items': items, 'inverter': inv, 'module': mod, 'rates': {},
-     'strings': strings, 'pairs': [], 'limits': limits, 'kwp': 75.0, 'modules': 120, 'wp': 625, 'acCableM': 5, 'invAcdbM': 10,
+     'strings': strings, 'pairs': PAIRS, 'limits': limits, 'kwp': 75.0, 'modules': 120, 'wp': 625, 'acCableM': 5, 'invAcdbM': 10,
      'option': 'Express Cranes', 'sheet': '01 OF 03', 'sheet02': '02 OF 03', 'sheet03': '03 OF 03'}
 docs = [('01 SLD', sld.sheet_sld(d)), ('02 Equipment layout', ceigplan.sheet_equipment(d)), ('03 Earthing layout', ceigplan.sheet_earthing(d))]
 
