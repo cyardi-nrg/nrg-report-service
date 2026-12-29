@@ -1,3 +1,4 @@
+# Design Lab worker v1.16.0 (2026-12-29) — title-block initials from .env; sheets follow the CEIG submission format (see nrg/ceigkit.py)
 # Design Lab worker v1.9.0 (2026-11-01) — stage 'ceig' (per quote / layout): the CEIG drawing set,
 # made general from the owner-approved Jain Granite set (NRG's own CEIG submission format):
 #   01 Single line diagram   02 Equipment layout   03 Earthing layout
@@ -15,6 +16,12 @@ from nrg.config import VERSION
 from nrg.generation import site_location
 
 EPC = ('NRG TECHNOLOGISTS PVT LTD', '989/6, GIDC Makarpura, Vadodara')
+
+
+def INITIALS() -> dict:
+    """Design / drawn / checked / approved initials for the title block (v1.16), from the worker's .env:
+    NRG_CEIG_DESIGN_BY, NRG_CEIG_DRAWN_BY, NRG_CEIG_CHECKED_BY, NRG_CEIG_APPROVED_BY. Left out → a line to sign by hand."""
+    return {k: os.environ.get('NRG_CEIG_' + k.upper(), '').strip()[:6] for k in ('design_by', 'drawn_by', 'checked_by', 'approved_by')}
 
 
 def build(job) -> dict:
@@ -38,7 +45,7 @@ def build(job) -> dict:
     today = dt.date.today()
     client = (job.customer or 'CLIENT').upper()
     info = {'client': client, 'epc': EPC[0], 'epc_addr': EPC[1], 'title': f'{kwp:.2f} kWp (DC)_ROOFTOP SOLAR PLANT',
-            'date': today.strftime('%d-%m-%y'), 'paper': 'A3', 'version': VERSION, 'generated': today.strftime('%d-%m-%Y'),
+            'date': today.strftime('%d-%m-%y'), 'paper': 'A3', **INITIALS(), 'version': VERSION, 'generated': today.strftime('%d-%m-%Y'),
             'file': re.sub(r'[^A-Za-z0-9]+', '-', job.customer or 'Design').strip('-')[:40] or 'Design'}
     system = [('SITE LOCATION', f'{lat:.5f}, {lon:.5f}'), ('DC CAPACITY', f'{kwp:.2f} kWp'),
               ('TOTAL PLANT CAPACITY (AC)', f'{ac_kw:g} kW'), ('DC / AC RATIO', f'{kwp / ac_kw:.2f}' if ac_kw else '—'),

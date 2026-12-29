@@ -15,10 +15,15 @@
 #   * string fuses only when > 2 strings share an MPPT
 #   * v1.9 (owner): grid voltage, LT panel main breaker, fault level and the DG set (kVA, manual / ATS changeover,
 #     solar off on DG or a DG-PV controller) come from the Design Lab's SLD form and are drawn
+#   * v1.16 (owner: match the sheets CEIG has been approving — Ankit's format): the DG note in plain words and an
+#     interlocking logic table when a DG set exists; the fire detection / suppression note; earth leakage protection on
+#     the solar feeder (30 mA RCCB up to 63 A, earth-leakage relay above); current capacity and maximum length beside
+#     every AC cable; "earth fault protection inbuilt" note at the inverter; RCCB and DC fuse in the symbols;
+#     pits named EPDC / EPAC / EPLA; design / drawn / checked / approved initials in the title block
 import math
 
 from nrg.ceigkit import (T, TL, R, L, C, table, sym_module, sym_inverter, sym_earth, sym_breaker, sym_contactor, sym_spd,
-                         sym_meter, sym_lamp, sym_cable, legend_block, system_block, title_block, page, TB_X0)
+                         sym_meter, sym_lamp, sym_cable, sym_rccb, sym_fuse, legend_block, system_block, title_block, page, TB_X0)
 
 AL_3_5C = [(25, 99), (35, 120), (50, 145), (70, 178), (95, 216), (120, 248), (150, 280), (185, 319), (240, 374), (300, 426)]  # sq mm, A in air
 BREAKERS = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3200]
@@ -52,7 +57,7 @@ def sizing(d: dict) -> dict:
     br_inv = _next(BREAKERS, 1.25 * i_inv)
     i_tot = n_inv * i_inv
     br_main = _next(BREAKERS, 1.25 * i_tot)
-    l_inv_acdb = 3.0
+    l_inv_acdb = float(d.get('invAcdbM') or 3.0)      # v1.16.1: the inverter → ACDB run can be given (default 3 m)
     l_feeder = float(d.get('acCableM') or 0) / max(1, n_inv) or 20.0
     vd = lambda i, l, a, runs: math.sqrt(3) * i * l * RHO_AL / (a * runs) / 415 * 100
     vmax_ac = float((d.get('rates') or {}).get('vdTargetAc') or 2.0)      # size for < 2 %, 3 % the limit (owner)
@@ -102,6 +107,11 @@ def sizing(d: dict) -> dict:
             'vmax_ac': vmax_ac, 'ac_upsized': upsized, 'dc_sizes': dc_sizes or [4], 'y_sizes': y_sizes,
             'vmax_dc': float((d.get('rates') or {}).get('vdTargetDc') or 2.0), 'lim_dc': float((d.get('rates') or {}).get('vdMaxDc') or 3.0),
             'lim_ac': float((d.get('rates') or {}).get('vdMaxAc') or 3.0)}
+
+
+def _max_len(m: float) -> int:
+    """The 'max. cable length' printed beside a cable: the estimated run plus 20 %, rounded up to 5 m."""
+    return int(math.ceil(m * 1.2 / 5.0) * 5)
 
 
 def _cable_txt(runs, sq):
@@ -161,7 +171,11 @@ def sheet_sld(d: dict) -> str:
     o.append(L(cx, BUS, cx, 380, RED, 1.6))
     o.append(sym_breaker(cx, 256, box=True))
     icu = f"Icu ≥ {lt['faultKa']:g} kA (FAULT LEVEL AT LT PANEL)" if lt.get('faultKa') else 'Icu ≥ FAULT LEVEL AT LT PANEL *'
-    o.append(TL(cx + 18, 246, [f"{z['br_main']} A, {V} V, 4P {z['main_kind']}", 'O/C, S/C  (SOLAR FEEDER – NEW)', icu], 7.5))
+    # earth leakage protection on the solar feeder, as on the sheets CEIG approves: a 30 mA RCCB with the breaker
+    # up to 63 A, an earth-leakage relay (ELR + CBCT) on the MCCB / ACB above that
+    elp = (f"+ {z['br_main']} A, 30 mA, 4P RCCB (EARTH LEAKAGE)" if z['br_main'] <= 63
+           else '+ EARTH LEAKAGE RELAY (ELR + CBCT)')
+    o.append(TL(cx + 18, 240, [f"{z['br_main']} A, {V} V, 4P {z['main_kind']}", 'O/C, S/C  (SOLAR FEEDER – NEW)', elp, icu], 7.5))
     if dg:
         # owner's choice of DG protection: inverters off on DG, or a DG-PV controller keeping a minimum load on the DG
         if lt.get('dgMode') == 'controller':
@@ -178,8 +192,9 @@ def sheet_sld(d: dict) -> str:
     o.append(T(cx - 76, 404, 'GENERATION METER (AS PER DISCOM/GEDA)', 6, 'start'))
     o.append(L(cx, 408, cx, 500, RED, 1.6))
     o.append(sym_cable(cx - 28, cx + 28, 450))
-    o.append(TL(cx + 36, 438, [_cable_txt(z['run_m'], z['sq_m']), 'AL. XLPE INSULATED, ARMOURED CABLE',
-                               f"(CABLE LENGTH : ≈ {z['l_feeder']:.0f} M *)"], 7.5))
+    o.append(TL(cx + 36, 432, [_cable_txt(z['run_m'], z['sq_m']), 'AL. XLPE INSULATED, ARMOURED CABLE',
+                               f"(CABLE LENGTH : ≈ {z['l_feeder']:.0f} M *)", f"(MAX. CABLE LENGTH : {_max_len(z['l_feeder'])} M)",
+                               f"(CURRENT CAPACITY : {z['amp_m'] * z['run_m']} A **)"], 7.5))
 
     # ---- ACDB: outgoing chain, then a bus with one incomer per inverter
     o.append(R(470, 500, 540, 262, dash='6,4', sw=1, stroke='#c026d3'))
@@ -196,13 +211,17 @@ def sheet_sld(d: dict) -> str:
     o.append(sym_contactor(cx, 598) + TL(cx + 14, 596, ['CONTACTOR', f"{z['br_main']} A, 4P"], 7))
     o.append(R(cx + 40, 616, 34, 16, sw=1) + T(cx + 57, 628, 'NVR', 7.5, 'middle', 'bold') + L(cx + 6, 624, cx + 40, 624, dash='2,2'))
     o.append(sym_breaker(cx, 656, box=True) + TL(cx + 18, 650, [f"{z['br_main']} A, {V} V", f"4P {z['main_kind']} (OUTGOING)"], 7))
-    o.append(L(990, 640, 1004, 640) + sym_earth(1004, 640, 0.8) + T(960, 672, 'EARTHING (EP-2)', 6.5))
+    o.append(L(990, 640, 1004, 640) + sym_earth(1004, 640, 0.8) + T(960, 672, 'EARTHING (EPAC)', 6.5))
 
     # ---- inverters across the bottom band
     x_a, x_b = 44, 1250
     gap = 18
-    inv_w = (x_b - x_a - gap * (n_inv - 1)) / n_inv
-    inv_x = [x_a + k * (inv_w + gap) for k in range(n_inv)]
+    # v1.16.2 (owner): an inverter is a compact box under the AC line, never stretched across the sheet —
+    # about 38 units per DC input (so the strings stay readable), and the group is centred under the ACDB
+    inv_w = min((x_b - x_a - gap * (n_inv - 1)) / n_inv, max(300, int(inv['mppts']) * int(inv['inputsPerMppt']) * 38))
+    tot_w = n_inv * inv_w + gap * (n_inv - 1)
+    x_s = min(max(cx - tot_w / 2, x_a), x_b - tot_w)
+    inv_x = [x_s + k * (inv_w + gap) for k in range(n_inv)]
     bus_l, bus_r = min(cx, inv_x[0] + inv_w / 2), max(cx, inv_x[-1] + inv_w / 2)
     o.append(L(max(476, bus_l), 690, min(1004, bus_r), 690, '#000', 3))
     o.append(T(max(478, bus_l) + 2, 685, f'{V} V BUS', 6.5))
@@ -222,7 +241,8 @@ def sheet_sld(d: dict) -> str:
         o.append(PL_([(bx, 762), (bx, 774), (xc, 774), (xc, iy0)], RED, 1.4))
         if k == 0:
             o.append(T(bx + 12, 730, f"{z['br_inv']} A, 4P MCCB (EACH INVERTER)", 6.5))
-            o.append(TL(xc + 8 if n_inv > 1 else xc + 36, 786, [f"{_cable_txt(z['run_i'], z['sq_i'])} AL. XLPE ARMOURED", f"(≈ {z['l_inv_acdb']:.0f} M *, EACH INVERTER TO ACDB)"], 6.5))
+            o.append(TL(xc + 8 if n_inv > 1 else xc + 36, 779, [f"{_cable_txt(z['run_i'], z['sq_i'])} AL. XLPE ARMOURED", f"(≈ {z['l_inv_acdb']:.0f} M *, MAX. {_max_len(z['l_inv_acdb'])} M, EACH INVERTER TO ACDB)",
+                                                                     f"(CURRENT CAPACITY : {z['amp_i'] * z['run_i']} A **)"], 6.5))
         o.append(T(x0, iy0 - 4, f"INV-{k+1} – {inv['acKw']:g} kW {model}", 8.5 if inv_w > 200 else 7, weight='bold'))
         o.append(R(x0, iy0, inv_w, iy1 - iy0, sw=1.3))
         o.append(L(x0, iy1, x0 + inv_w, iy0, sw=0.9))
@@ -267,20 +287,27 @@ def sheet_sld(d: dict) -> str:
         o.append(T(x0 + 4, dy0 + 10, f"DCDB-{k+1} ({used_in} IN / {used_in} OUT), IP65, 1500 V DC" if inv_w > 180 else f"DCDB-{k+1} ({used_in} IN/OUT)", 6.5, weight='bold'))
         if compact:
             o.append(T(x0 + 4, dy0 + 30, 'DC SPD + DC MCB PER INPUT', 6.5))
-    o.append(T(44, 1150, f"{len(d['strings'])} STRINGS, {d['modules']} MODULES ON {n_inv} × {model}.  STRING CABLES: 1R X 1C X 4 SQ.MM XLPO UV Cu (EN 50618); "
+    o.append(T(x_b, iy0 - 5, '* NOTE: EARTH FAULT PROTECTION (RCMU) & DC SPD TYPE II ARE ALSO INBUILT IN THE INVERTER', 7, 'end', 'bold', RED))
+    o.append(T(44, 1150, f"{len(d['strings'])} STRINGS, {d['modules']} MODULES ON {n_inv} × {model}.  STRING CABLES: 1R X 1C X {' / '.join(map(str, z['dc_sizes']))} SQ.MM XLPO UV Cu (EN 50618); "
                          f"Y-PAIR HOME RUNS: 1R X 1C X 6 SQ.MM — FOR +VE & –VE.", 6.8, fill='#333'))
 
     # ---- left column: note, cable details, design check, schedule
-    o.append(R(44, 46, 400, 64, sw=1))
+    NB = 22      # the note box is this much taller than before v1.16 (fire note) — the tables under it move down with it
+    o.append(R(44, 46, 400, 64 + NB, sw=1))
     lt = d.get('lt') or {}
     if lt.get('dg'):
-        note2 = [f"2. DG SET {lt.get('dgKva') or '*'} kVA ON THE LT PANEL VIA {'ATS' if lt.get('changeover') == 'ats' else 'MANUAL CHANGEOVER'};",
-                 '    ' + ('DG-PV CONTROLLER KEEPS THE DG LOADED (SEE ACDB).' if lt.get('dgMode') == 'controller' else 'SOLAR SWITCHED OFF WHENEVER THE DG RUNS (SEE ACDB).')]
+        note2 = [f"2. DG SET {lt.get('dgKva') or '*'} kVA IS PRESENT ON SITE, ON THE LT PANEL VIA {'ATS' if lt.get('changeover') == 'ats' else 'A MANUAL CHANGE-OVER SWITCH'};",
+                 '    ' + ('DG-PV CONTROLLER KEEPS THE DG LOADED (SEE ACDB).' if lt.get('dgMode') == 'controller' else 'SOLAR IS OFF WHENEVER THE DG RUNS (SEE INTERLOCKING LOGIC TABLE).')]
     elif lt:
-        note2 = ['2. NO DG SET ON THIS LT PANEL (AS PER SITE DETAILS).', '']
+        note2 = ['2. DG SET IS NOT PRESENT ON SITE, SO NO CHANGE-OVER SWITCH IS NEEDED.', '']
     else:
         note2 = ['2. DG SET / CHANGEOVER: NOT ENTERED — CONFIRM ON SITE; IF A DG', '    EXISTS, ADD CHANGEOVER + INTERLOCK (SOLAR OFF ON DG).']
-    o.append(TL(50, 60, ['* NOTE:', '1. VALUES MARKED * ARE ESTIMATES — VERIFY WITH DATASHEET / ON SITE.'] + note2, 7.5))
+    # the fire note CEIG sheets carry (CEA safety regulations) — a declaration about the site: the SLD form can switch it off (fireNote: false)
+    note3 = ([] if lt.get('fireNote') is False else
+             ['3. A FIRE DETECTION SYSTEM AND AUTOMATIC FIRE SUPPRESSION SYSTEM ARE PROVIDED AND',
+              '    COMPLY WITH THE RELEVANT STANDARDS AS PER THE CEA REGULATIONS.'])
+    note2 = [n for n in note2 if n]
+    o.append(TL(50, 59, ['* NOTE:', '1. VALUES MARKED * ARE ESTIMATES — VERIFY WITH DATASHEET / ON SITE.'] + note2 + note3, 7.5))
     rows = [(['CABLE SIZE'], ['CURRENT', 'RATING'], ['CABLE', 'CONNECTION'], ['CABLE TYPE']),
             ([f"1.1 KV, {z['run_i']}R X 3.5C", f"X {z['sq_i']} SQ MM"], [f"{z['amp_i']} A **"], ['INVERTER TO', 'ACDB'], ['AL. XLPE INSULATED', 'ARMOURED CABLE']),
             ([f"1.1 KV, {z['run_m']}R X 3.5C", f"X {z['sq_m']} SQ MM"], [f"{z['amp_m']} A **" + (' / RUN' if z['run_m'] > 1 else '')], ['ACDB TO CLIENT', 'LT PANEL'], ['AL. XLPE INSULATED', 'ARMOURED CABLE']),
@@ -289,10 +316,10 @@ def sheet_sld(d: dict) -> str:
     if d.get('pairs'):
         rows.append((['1R X 1C X 4 SQ MM (LEGS)', f"+ {' / '.join(map(str, z['y_sizes']))} SQ MM (HOME RUN)"], [f"55 / {' / '.join(f'{DC_AMPS.get(q, 0)}' for q in z['y_sizes'])} A **"],
                      ['Y-CONNECTOR TO', 'DCDB / INVERTER'], ['XLPO UV Cu. CABLE', 'FOR +VE & –VE']))
-    rows += [(['1R X 1C X 16 SQ MM'], ['—'], ['PV STRUCTURE', 'TO EP-1'], ['Cu EARTH CABLE']),
-             (['1R X 1C X 25 SQ MM'], ['—'], ['INVERTER / ACDB', 'TO EP-2'], ['Cu EARTH CABLE']),
-             (['1R X 1C X 50 SQ MM'], ['—'], ['LA TO EP-3'], ['Cu EARTH CABLE'])]
-    tb, y = table(44, 124, [118, 62, 100, 120], rows, rh=17, size=7.2, head='CABLE DETAILS')
+    rows += [(['1R X 1C X 16 SQ MM'], ['—'], ['PV STRUCTURE', 'TO EPDC'], ['Cu EARTH CABLE']),
+             (['1R X 1C X 16 SQ MM'], ['—'], ['INVERTER / ACDB', 'TO EPAC'], ['Cu EARTH CABLE']),      # v1.16.2 (owner): 16 sq mm, as on the approved sheets
+             (['1R X 1C X 50 SQ MM'], ['—'], ['LA TO EPLA'], ['Cu EARTH CABLE'])]
+    tb, y = table(44, 124 + NB, [118, 62, 100, 120], rows, rh=17, size=7.2, head='CABLE DETAILS')
     o.append(tb)
     o.append(TL(46, y + 10, [f"** CATALOGUE RATING IN AIR × {DERATE} FOR GROUPING / AMBIENT. DESIGN CURRENT: AC 1.25 × {z['i_inv']:.0f} A = {1.25 * z['i_inv']:.0f} A PER INVERTER"
                              + (f", {1.25 * z['i_tot']:.0f} A TOTAL;" if n_inv > 1 else ';'),
@@ -346,6 +373,11 @@ def sheet_sld(d: dict) -> str:
         ('TEMP. COEFF. Voc', f"{mod['tcVoc']:g} %/°C *"),
     ], rh=17, size=7.5, head='MODULE LEGEND (STC)')
     o.append(tb)
+    if dg and lt.get('dgMode') != 'controller':
+        # grid and DG never together (changeover); solar runs only with the grid
+        tb, y = table(lx, y + 12, [44, 60, 60, 60], [('STEP', 'GRID', 'SOLAR', 'DG SET'), ('1', 'ON', 'ON', 'OFF'), ('2', 'OFF', 'OFF', 'ON')],
+                      rh=15, size=8, head='INTERLOCKING LOGIC TABLE')
+        o.append(tb)
 
     # ---- right column: symbols, system description, protection, title block
     sy_rows = [
@@ -355,6 +387,8 @@ def sheet_sld(d: dict) -> str:
         (lambda x, y: sym_spd(x, y), 'SURGE PROTECTION DEVICE (SPD)'),
         (lambda x, y: f'<g transform="translate({x} {y}) rotate(90) scale(0.55) translate({-x} {-y})">' + sym_breaker(x, y) + '</g>', 'MINIATURE CIRCUIT BREAKER (MCB)'),
         (lambda x, y: f'<g transform="translate({x} {y}) rotate(90) scale(0.55) translate({-x} {-y})">' + sym_breaker(x, y, True) + '</g>', 'MOULDED CASE CIRCUIT BREAKER (MCCB)'),
+        (lambda x, y: f'<g transform="translate({x} {y}) rotate(90) scale(0.55) translate({-x} {-y})">' + sym_rccb(x, y) + '</g>', 'RESIDUAL CURRENT CIRCUIT BREAKER (RCCB) / ELR'),
+        (lambda x, y: f'<g transform="translate({x} {y}) scale(0.7) translate({-x} {-y})">' + sym_fuse(x, y) + '</g>', 'DC FUSE (ONLY WHERE > 2 STRINGS / MPPT)'),
         (lambda x, y: R(x - 8, y - 7, 16, 14, sw=0.8, stroke='#1f3bb8') + C(x, y, 5, sw=0.8), 'SOLAR ENERGY GENERATION METER'),
         (lambda x, y: R(x - 8, y - 7, 16, 14, sw=0.8) + C(x, y, 5, sw=0.8), 'NET METER (DISCOM)'),
         (lambda x, y: sym_lamp(x - 16, y, '#ef4444') + sym_lamp(x, y, '#facc15') + sym_lamp(x + 16, y, '#2563eb'), 'R, Y, B LIVE INDICATING LAMPS'),
@@ -364,7 +398,7 @@ def sheet_sld(d: dict) -> str:
         (lambda x, y: L(x, y - 6, x - 6, y + 6) + L(x, y - 6, x + 6, y + 6) + T(x + 12, y + 3, 'Y', 7, weight='bold', fill='#7c3aed'), 'Y-CONNECTOR (2 STRINGS → 1 INPUT)'),
         (lambda x, y: sym_cable(x - 14, x + 14, y), 'CABLE'),
     ]
-    tb, y = legend_block(52, 'SYMBOLS NOMENCLATURE', sy_rows, rh=16)
+    tb, y = legend_block(46, 'SYMBOLS NOMENCLATURE', sy_rows, rh=15)
     o.append(tb)
     tb, y = system_block(d['system'], y + 6)
     o.append(tb)

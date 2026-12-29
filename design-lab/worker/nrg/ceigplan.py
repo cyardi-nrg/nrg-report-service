@@ -5,14 +5,23 @@
 # walkway / tray / earthing routes of handlers/layouts.compute(). Line drawings, no satellite
 # picture — a CEIG submission wants clean sheets. Routes are square to the building and
 # approximate; every sheet says "verify on site".
+#
+# v1.16.0 (2026-12-29, owner: match the sheets CEIG has been approving — Ankit's format), sheets 02 and 03:
+#   module count written on every panel table; roof sizes in mm; DCDB and fire extinguisher drawn with the inverter;
+#   pits named EPDC / EPAC / EPLA; on the earthing sheet the lightning arrester's range circle (with a small
+#   whole-site view, and the distance to the farthest module checked against it), the general notes, and
+#   module-to-module / structure earthing in the legend
+# v1.16.2 (owner): earth cable sizes as on the approved sheets — 16 sq mm for inverter / ACDB, 4 sq mm module to module;
+#   a panel table can carry its own count label ('countLabel') and a roof its own size labels ('dimW', 'dimH')
 import math
 
-from nrg.ceigkit import (T, TL, R, L, C, table, sym_module, sym_inverter, sym_la, sym_pit, sym_meter, compass,
+from nrg.ceigkit import (T, TL, R, L, C, table, sym_module, sym_inverter, sym_la, sym_pit, sym_meter, sym_fire, sym_box, pit_label, compass,
                          legend_block, system_block, title_block, page, earth_pit_section, connection_detail,
                          module_ground_detail, TB_X0)
 
 SCALES = [50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 750, 1000, 1250, 1500, 2000]
 WALK_FILL, WALK_STROKE, TRAY_COL, EARTH_COL, LA_COL = '#d6d3d1', '#57534e', '#ea580c', '#15803d', '#d62828'
+LA_RANGE_M = 65.0    # protection radius of the ESE lightning arrester NRG fits (as on the approved sheets) — verify with the LA datasheet
 STR_COLS = ['#e6194b', '#f58231', '#3cb44b', '#008080', '#4363d8', '#911eb4', '#f032e6', '#9a6324', '#800000', '#808000', '#000075',
             '#469990', '#c026d3', '#0e7490', '#b45309', '#4d7c0f']
 
@@ -87,10 +96,23 @@ def _dims(P: Plan, d):
         (a, b), (c, e) = P(x0, y0), P(x1, y1)
         if c - a > 60:
             o.append(L(a, b - 10, c, b - 10, '#1f3bb8', 0.6) + L(a, b - 14, a, b - 6, '#1f3bb8', 0.6) + L(c, b - 14, c, b - 6, '#1f3bb8', 0.6))
-            o.append(T((a + c) / 2, b - 13, f'{x1 - x0:.1f} M *', 6.5, 'middle', fill='#1f3bb8'))
+            o.append(T((a + c) / 2, b - 13, r.get('dimW') or f'{(x1 - x0) * 1000:,.0f} MM *', 7, 'middle', fill='#1f3bb8'))
         if e - b > 60:
             o.append(L(a - 10, b, a - 10, e, '#1f3bb8', 0.6))
-            o.append(T(a - 13, (b + e) / 2, f'{y1 - y0:.1f} M *', 6.5, 'middle', fill='#1f3bb8', rot=-90))
+            o.append(T(a - 13, (b + e) / 2, r.get('dimH') or f'{(y1 - y0) * 1000:,.0f} MM *', 7, 'middle', fill='#1f3bb8', rot=-90))
+    return o
+
+
+def _counts(P: Plan, d):
+    """The number of modules written on every panel table (as on the approved sheets: '15-Module')."""
+    o = []
+    for a in d['arrays']:
+        pts = [c for m in a['_mods'] for c in m.corners]
+        if not pts:
+            continue
+        x, y = P((min(p[0] for p in pts) + max(p[0] for p in pts)) / 2, (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2)
+        o.append(f'<text x="{x:.1f}" y="{y + 3:.1f}" font-size="9" text-anchor="middle" font-weight="bold" fill="#d62828" stroke="#fff" '
+                 f'stroke-width="2.5" paint-order="stroke">{a.get("countLabel") or str(len(a["_mods"])) + " MODULES"}</text>')
     return o
 
 
@@ -103,8 +125,10 @@ def _equipment(P: Plan, d):
     for k in range(n):
         o.append(sym_inverter(ix + (k - (n - 1) / 2) * 30, iy, 24, 15))
     o.append(R(ix - n * 15 - 4, iy - 12, n * 30 + 8, 24, '#16a34a', 0.6, dash='3,2'))
-    o.append(T(ix, iy - 16, f"INVERTERS ({n} × {d['inverter'].get('model', '')})", 7, 'middle', 'bold'))
+    o.append(T(ix, iy - 31, f"INVERTERS ({n} × {d['inverter'].get('model', '')})", 7, 'middle', 'bold'))
     o.append(R(ix + n * 15 + 10, iy - 9, 26, 18, '#c026d3', 1, '#fae8ff') + T(ix + n * 15 + 23, iy + 3, 'ACDB', 6, 'middle', 'bold'))
+    o.append(sym_box(ix - n * 15 - 23, iy, 'DCDB', '#0e7490', '#ecfeff', 26, 18))       # v1.16: DCDB beside the inverter, fire extinguisher above
+    o.append(sym_fire(ix, iy - 19))
     meter = (d.get('items') or {}).get('meter')
     if meter:
         mx, my = P(*meter)
@@ -127,7 +151,7 @@ def _frame_note(P, extra=''):
 def sheet_equipment(d) -> str:
     P = Plan(_bounds(d), (60, 80, 1240, 1110))
     it = d['items']
-    o = _base(P, d) + _dims(P, d)
+    o = _base(P, d) + _dims(P, d) + _counts(P, d)
     for p0, p1 in it.get('walkways', []):
         o.append(L(*P(*p0), *P(*p1), WALK_STROKE, max(2, 0.6 * P.k)))
     for t in it.get('trays', []):
@@ -135,16 +159,18 @@ def sheet_equipment(d) -> str:
     o += _equipment(P, d)
     for name, (x, y) in it.get('pits', []):
         px, py = P(x, y)
-        o.append(sym_pit(px, py) + T(px, py + 17, name.split(' ')[0], 6, 'middle', 'bold', EARTH_COL))
+        o.append(sym_pit(px, py) + T(px, py + 17, pit_label(name), 6.5, 'middle', 'bold', EARTH_COL))
     for x, y in it.get('la', []):
         px, py = P(x, y)
-        o.append(sym_la(px, py, 0.7))
+        o.append(sym_la(px, py, 0.7) + T(px + 12, py - 6, 'LA', 7, fill=LA_COL, weight='bold'))
     o = [P.clip(o)]
     o.append(compass(1200, 110))
     o.append(_frame_note(P))
     rows = [(lambda x, y: sym_module(x, y), 'PV MODULE'),
             (lambda x, y: sym_inverter(x, y), 'STRING INVERTER'),
-            (lambda x, y: R(x - 13, y - 7, 26, 14, '#c026d3', 1, '#fae8ff'), 'ACDB'),
+            (lambda x, y: sym_box(x, y, 'ACDB', '#c026d3', '#fae8ff'), 'AC DISTRIBUTION BOX'),
+            (lambda x, y: sym_box(x, y, 'DCDB', '#0e7490', '#ecfeff'), 'DC DISTRIBUTION BOX'),
+            (lambda x, y: sym_fire(x, y + 1), 'FIRE EXTINGUISHER'),
             (lambda x, y: sym_meter(x, y, 14), 'LT PANEL / NET METER'),
             (lambda x, y: L(x - 20, y, x + 20, y, WALK_STROKE, 5), 'WALKWAY'),
             (lambda x, y: L(x - 20, y, x + 20, y, TRAY_COL, 2), 'CABLE TRAY'),
@@ -159,7 +185,14 @@ def sheet_equipment(d) -> str:
 def sheet_earthing(d) -> str:
     P = Plan(_bounds(d), (60, 70, 1240, 690))
     it = d['items']
-    o = _base(P, d, '#f8fafc', '#cbd5e1')
+    o = _base(P, d, '#f8fafc', '#cbd5e1') + _dims(P, d) + _counts(P, d)
+    las = list(it.get('la', []))
+    la_r = float(it.get('la_range_m') or LA_RANGE_M)
+    mods = [c for a in d['arrays'] for m in a['_mods'] for c in m.corners]
+    far = max((min(math.hypot(c[0] - l[0], c[1] - l[1]) for l in las) for c in mods), default=0.0) if las else 0.0
+    for x, y in las:                                   # the arrester's range, cut at the plan's frame
+        px, py = P(x, y)
+        o.append(C(px, py, la_r * P.k, LA_COL, 0.8))
     for e in it.get('earth', []):
         o.append(P.poly(e, EARTH_COL, 1.6, close=False))
     for r in it.get('la_runs', []):
@@ -169,30 +202,74 @@ def sheet_earthing(d) -> str:
         o.append(sym_la(px, py, 0.8) + T(px + 12, py - 6, 'LA', 7, fill=LA_COL, weight='bold'))
     for name, (x, y) in it.get('pits', []):
         px, py = P(x, y)
-        o.append(sym_pit(px, py) + T(px, py + 17, name.split(' ')[0], 6.5, 'middle', 'bold', EARTH_COL))
+        o.append(sym_pit(px, py) + T(px, py + 17, pit_label(name), 6.5, 'middle', 'bold', EARTH_COL))
     o += _equipment(P, d)
     o = [P.clip(o)]
     o.append(compass(1200, 100))
+    if las:
+        # small whole-site view: the full range circle(s) round the panels
+        bx, by, bw, bh = 905, 942, 335, 196
+        xs, ys = [c[0] for c in mods] + [l[0] for l in las], [c[1] for c in mods] + [l[1] for l in las]
+        x0, x1, y0, y1 = min(l[0] for l in las) - la_r, max(l[0] for l in las) + la_r, min(l[1] for l in las) - la_r, max(l[1] for l in las) + la_r
+        k = min((bw - 16) / (x1 - x0), (bh - 34) / (y1 - y0))
+        q = lambda x, y: (bx + bw / 2 + (x - (x0 + x1) / 2) * k, by + 26 + (bh - 34) / 2 + (y - (y0 + y1) / 2) * k)
+        o.append(R(bx + bw / 2 - 40, by + 2, 80, 15, rx=5, sw=0.8) + T(bx + bw / 2, by + 13, 'LA RANGE', 8.5, 'middle'))
+        for r in d['site'].roofs:
+            pp = ' '.join(f'{a:.1f},{b:.1f}' for a, b in (q(*c) for c in r['poly'].exterior.coords))
+            o.append(f'<polygon points="{pp}" stroke="#000" stroke-width="0.6" fill="none"/>')
+        for a in d['arrays']:
+            pts = [c for m in a['_mods'] for c in m.corners]
+            (ax, ay), (cx_, cy_) = q(min(p[0] for p in pts), min(p[1] for p in pts)), q(max(p[0] for p in pts), max(p[1] for p in pts))
+            o.append(R(ax, ay, max(1.5, cx_ - ax), max(1.5, cy_ - ay), '#1f3bb8', 0.5, '#dbeafe'))
+        for l in las:
+            lx_, ly_ = q(*l)
+            o.append(C(lx_, ly_, la_r * k, LA_COL, 0.8) + sym_la(lx_, ly_, 0.35))
+        ok = far <= la_r
+        o.append(T(bx + bw, by + 13, f'LA RANGE : {la_r:g} M *', 8, 'end', 'bold', LA_COL))
+        o.append(T(bx + bw, by + 24, f"FARTHEST MODULE : {far:.0f} M " + ('✓' if ok else '✗ ADD AN ARRESTER'), 6.5, 'end', fill='#15803d' if ok else LA_COL))
     o.append(L(44, 705, 1250, 705, '#000', 0.8))
     o.append(earth_pit_section(50, 712))
     o.append(connection_detail(520, 760))
     o.append(module_ground_detail(880, 740))
     tb, y = table(520, 980, [190, 150], [
-        ('EARTH PITS', '3 Nos. — DC (EP-1), AC (EP-2), LA (EP-3)'),
+        ('EARTH PITS', '3 Nos. — EPDC, EPAC, EPLA'),
         ('PIT SPACING', '3 M (MIN. 2 M)'),
         ('LIGHTNING ARRESTERS', f"{it.get('la_n', 0)} Nos. (FOR {it.get('total_kw', 0):g} kW)"),
-        ('STRUCTURE EARTHING TO EP-1', f"≈ {it.get('earth_m', 0):,.0f} M *"),
-        ('LA DOWN-CONDUCTOR TO EP-3', f"≈ {it.get('la_m', 0):,.0f} M *"),
+        ('STRUCTURE EARTHING TO EPDC', f"≈ {it.get('earth_m', 0):,.0f} M *"),
+        ('LA DOWN-CONDUCTOR TO EPLA', f"≈ {it.get('la_m', 0):,.0f} M *"),
+        ('LA RANGE / FARTHEST MODULE', f"{la_r:g} M * / {far:.0f} M" if las else '—'),
     ], rh=15, size=7, head='EARTHING SUMMARY')
     o.append(tb)
     o.append(_frame_note(P))
-    rows = [(lambda x, y: sym_pit(x, y), 'EARTH PIT (IS 3043)'),
-            (lambda x, y: sym_la(x, y + 4, 0.6), 'LIGHTNING ARRESTER (ESE / CONVENTIONAL)'),
-            (lambda x, y: L(x - 20, y, x + 20, y, EARTH_COL, 2), 'STRUCTURE EARTHING (16 SQ MM Cu) TO EP-1'),
-            (lambda x, y: L(x - 20, y, x + 20, y, LA_COL, 2, '8,4'), 'LA DOWN-CONDUCTOR (50 SQ MM Cu) TO EP-3'),
-            (lambda x, y: sym_inverter(x, y), 'INVERTER / ACDB — 25 SQ MM Cu TO EP-2'),
-            (lambda x, y: sym_module(x, y), 'PV MODULE')]
-    o.append(_right(d, 'LEGEND', rows, '03', 'EARTHING LAYOUT', f'1:{P.scale}', d.get('sheet03', '03')))
+    rows = [(lambda x, y: sym_module(x, y), 'SOLAR MODULES'),
+            (lambda x, y: sym_inverter(x, y), 'STRING INVERTER — 16 SQ MM Cu TO EPAC'),
+            (lambda x, y: sym_box(x, y, 'ACDB', '#c026d3', '#fae8ff'), 'AC DISTRIBUTION BOX — 16 SQ MM Cu TO EPAC'),
+            (lambda x, y: sym_box(x, y, 'DCDB', '#0e7490', '#ecfeff'), 'DC DISTRIBUTION BOX'),
+            (lambda x, y: L(x - 20, y, x + 20, y, EARTH_COL, 2), 'EARTH CABLE, DC & AC (16 SQ MM Cu, STRUCTURE TO EPDC)'),
+            (lambda x, y: L(x - 20, y, x + 20, y, LA_COL, 2, '8,4'), 'EARTH CABLE FOR LA (50 SQ MM Cu TO EPLA)'),
+            (lambda x, y: sym_pit(x, y), 'EARTHING PIT (IS 3043)'),
+            (lambda x, y: sym_la(x, y + 4, 0.6), 'LIGHTNING ARRESTER (ESE)'),
+            (lambda x, y: C(x, y, 7, LA_COL, 0.8), 'LA RANGE'),
+            (lambda x, y: L(x - 20, y, x + 20, y, '#166534', 3), 'MODULE TO MODULE EARTHING CABLE (4 SQ MM Cu)'),
+            (lambda x, y: L(x - 20, y, x + 20, y, '#86efac', 2), 'MMS TO MMS EARTHING CABLE (16 SQ MM Cu)'),
+            (lambda x, y: sym_fire(x, y + 1), 'FIRE EXTINGUISHER')]
+    tb, yl = legend_block(46, 'LEGENDS', rows, rh=16)
+    tb2, yl = system_block(d['system'], yl + 8)
+    notes = ['1. PV YARD EARTHING GRID IS DONE WITH 16 SQ MM COPPER EARTHING CABLE.',
+             '2. INVERTER & ACDB EARTHING IS DONE WITH 16 SQ MM COPPER EARTHING CABLE.',
+             '3. LA EARTHING IS DONE WITH 50 SQ MM COPPER EARTHING CABLE, KEPT 1 M CLEAR OF DC / AC CABLES.',
+             '4. TOTAL EARTH RESISTANCE OF THE EARTHING SYSTEM SHOULD BE LESS THAN 1 Ω.',
+             '5. TOTAL 3 Nos. EARTH ELECTRODES ARE USED: EPDC, EPAC, EPLA.',
+             '6. MIN. DISTANCE FROM ONE EARTH PIT TO THE NEXT SHOULD BE 3 M.',
+             '7. 17.2 MM DIA X 3 M LENGTH COPPER BONDED ELECTRODE, WITH CHEMICAL BACKFILL, IS USED FOR EARTHING.',
+             '8. MODULE TO MODULE EARTHING IS DONE WITH 1 CORE 4 SQ MM COPPER EARTHING CABLE.',
+             '9. EARTH PIT LOCATION IS INDICATIVE AND MAY VARY AS PER ACTUAL SITE CONDITIONS.',
+             '10. AFTER A JOINT, CABLE SLEEVE SHOULD BE APPLIED.',
+             '11. ALL EQUIPMENT SHOULD BE CONNECTED TO THE NEAREST EARTH GRID AND EARTHED,',
+             '      WHETHER SHOWN IN THE DRAWING OR NOT.',
+             '* VALUES MARKED * TO BE CONFIRMED ON SITE / WITH THE LA DATASHEET.']
+    o.append(tb + tb2 + T((TB_X0 + 1650) / 2, yl + 18, 'GENERAL NOTES', 9, 'middle', 'bold', LA_COL) + TL(TB_X0 + 6, yl + 32, notes, 6.6, lh=10.5))
+    o.append(title_block(d['info'], '03', 'EARTHING LAYOUT', f'1:{P.scale}', d.get('sheet03', '03')))
     return page(''.join(o), f"{d['info']['file']}_03_Earthing-Layout")
 
 
@@ -238,7 +315,9 @@ def sheet_tray(d) -> str:
     rows = [(lambda x, y: L(x - 20, y, x + 20, y, TRAY_COL, 3), 'CABLE TRAY (PERFORATED, GI)'),
             (lambda x, y: L(x - 20, y, x + 20, y, '#d62828', 1.2, '6,3'), 'AC CABLE ROUTE'),
             (lambda x, y: sym_inverter(x, y), 'STRING INVERTER'),
-            (lambda x, y: R(x - 13, y - 7, 26, 14, '#c026d3', 1, '#fae8ff'), 'ACDB'),
+            (lambda x, y: sym_box(x, y, 'ACDB', '#c026d3', '#fae8ff'), 'AC DISTRIBUTION BOX'),
+            (lambda x, y: sym_box(x, y, 'DCDB', '#0e7490', '#ecfeff'), 'DC DISTRIBUTION BOX'),
+            (lambda x, y: sym_fire(x, y + 1), 'FIRE EXTINGUISHER'),
             (lambda x, y: sym_meter(x, y, 14), 'LT PANEL / NET METER'),
             (lambda x, y: sym_module(x, y), 'PV MODULE')]
     o.append(_right(d, 'LEGEND', rows, '05', 'CABLE TRAY LAYOUT', f'1:{P.scale}', d.get('sheet05', '05')))
