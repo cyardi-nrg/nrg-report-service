@@ -57,7 +57,7 @@ def sizing(d: dict) -> dict:
     br_inv = _next(BREAKERS, 1.25 * i_inv)
     i_tot = n_inv * i_inv
     br_main = _next(BREAKERS, 1.25 * i_tot)
-    l_inv_acdb = 3.0
+    l_inv_acdb = float(d.get('invAcdbM') or 3.0)      # v1.16.1: the inverter → ACDB run can be given (default 3 m)
     l_feeder = float(d.get('acCableM') or 0) / max(1, n_inv) or 20.0
     vd = lambda i, l, a, runs: math.sqrt(3) * i * l * RHO_AL / (a * runs) / 415 * 100
     vmax_ac = float((d.get('rates') or {}).get('vdTargetAc') or 2.0)      # size for < 2 %, 3 % the limit (owner)
