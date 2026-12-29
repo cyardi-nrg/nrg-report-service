@@ -1,3 +1,7 @@
+# Design Lab worker v1.16.0 (2026-12-29) — CEIG submission format (owner: match the sheets Ankit submits to CEIG):
+#   title block carries the design / drawn / checked / approved initials; every sheet gets a strip under the frame
+#   for the three stamps CEIG wants (customer, electrical supervisor, licensed contractor); pit names EPDC / EPAC / EPLA;
+#   RCCB and DC fuse symbols; fire-extinguisher, DCDB symbols for the plan sheets.
 # Design Lab worker v1.8.0 (2026-10-31) — CEIG drawing kit: A3 frame, title block, symbols,
 # tables and the standard earthing details. Carried over from the owner-approved Jain Granite
 # CEIG set (stringing/ceig/generate_ceig_drawings.py v7 — NRG's own submission format: A3
@@ -130,6 +134,28 @@ def sym_pit(x, y):
     return R(x - 8, y - 8, 16, 16, stroke='#0a6a20', sw=1.2, fill='#e8f5e9') + C(x, y, 4, '#0a6a20', 1, '#0a6a20')
 
 
+def pit_label(name: str) -> str:
+    """'EP-1 (DC)' → 'EPDC' — the pit names on the sheets CEIG has been approving (EPDC / EPAC / EPLA)."""
+    n = str(name).upper()
+    for k in ('DC', 'AC', 'LA'):
+        if f'({k})' in n or n.endswith(k):
+            return 'EP' + k
+    return n.split(' ')[0]
+
+
+def sym_rccb(x, y):
+    """Breaker with a leakage-current loop (RCCB) — drawn vertical, centred."""
+    return sym_breaker(x, y) + f'<ellipse cx="{x}" cy="{y + 9}" rx="6" ry="2.6" stroke="#000" fill="none" stroke-width="0.8"/>'
+
+
+def sym_fuse(x, y):  # horizontal, centred
+    return R(x - 10, y - 4, 20, 8, sw=1) + L(x - 16, y, x + 16, y, sw=0.8)
+
+
+def sym_box(x, y, label, col, fill='#fff', w=26, h=14):
+    return R(x - w / 2, y - h / 2, w, h, col, 1, fill) + T(x, y + 2.2, label, 6, 'middle', 'bold')
+
+
 def sym_fire(x, y):
     return C(x, y, 6, sw=1) + L(x - 11, y, x + 11, y) + L(x, y - 9, x, y - 6) + f'<path d="M {x+11} {y} l -4 -3 m 4 3 l -4 3" stroke="#000" fill="none"/>'
 
@@ -219,7 +245,8 @@ def title_block(info: dict, dwg_no: str, dwg_name: str, scale: str, sheet: str) 
     y = 860
     cols = [26, 52, 150, 54, 54, 52]
     hdr = ['REV.', 'DATE', 'DESCRIPTION', 'DRAWN BY', 'CHECKED BY', 'APPROVED BY']
-    r0 = ['R0', info['date'], 'FIRST ISSUE', '', '', '']
+    ini = [str(info.get(k) or '') for k in ('design_by', 'drawn_by', 'checked_by', 'approved_by')]
+    r0 = ['R0', info['date'], 'FIRST ISSUE', ini[1], ini[2], ini[3]]
     for rowi, row in enumerate([r0, hdr]):
         cx = x0
         for c, s in zip(cols, row):
@@ -256,13 +283,13 @@ def title_block(info: dict, dwg_no: str, dwg_name: str, scale: str, sheet: str) 
     y += 26
     cols = [62, 62, 62, 66, 66, 70]
     hdr = ['DESIGN BY', 'DRAWN BY', 'CHECKED BY', 'APPROVED BY', 'PAPER SIZE', 'SHEET NO.']
-    val = ['', '', '', '', info.get('paper', 'A3'), sheet]
+    val = ini + [info.get('paper', 'A3'), sheet]
     cx = x0
-    for c, a, b in zip(cols, hdr, val):
+    for i, (c, a, b) in enumerate(zip(cols, hdr, val)):
         o.append(R(cx, y, c, FR[3] - y, sw=0.8))
         o.append(T(cx + c / 2, y + 9, a, 6.5, 'middle'))
         o.append(T(cx + c / 2, y + 21, b or '________', 7.5, 'middle', 'bold' if b else 'normal', '#000' if b else '#999'))
-        o.append(T(cx + c / 2, y + 30, info['date'] if not b else '', 6.5, 'middle'))
+        o.append(T(cx + c / 2, y + 30, info['date'] if i < 4 else '', 6.5, 'middle'))      # initials (or a line to sign) + date
         cx += c
     o.append(T(x1 - 4, FR[3] + 12, f"NRG CEIG drawing set — Design Lab worker {info.get('version', '')} — generated {info.get('generated', '')}", 7, 'end', fill='#777'))
     return ''.join(o)
@@ -292,11 +319,36 @@ def system_block(rows, y):
     return ''.join(o), y
 
 
-def page(svg_body: str, name: str) -> str:
-    """One A3 sheet as a self-contained HTML document."""
+SIGN_K = 0.905      # the sheet is drawn at this size when the stamp strip is added under it
+SIGN_BOXES = [('CUSTOMER — SIGN AND STAMP', ''),
+              ('ELECTRICAL SUPERVISOR — SIGN', 'NAME AND PERMIT No.'),
+              ('LICENSED ELECTRICAL CONTRACTOR — SIGN AND STAMP', 'LICENCE No. AND VALIDITY')]
+
+
+def sign_strip() -> str:
+    """Three empty boxes under the frame, as on the sheets CEIG receives: the customer's sign and stamp, the
+    electrical supervisor's sign with permit number, and the licensed contractor's stamp with licence number.
+    Left empty on purpose — they are signed and stamped by hand on the print."""
+    y0, h = H * SIGN_K + 4, H - H * SIGN_K - 12
+    gap, x = 22, 40
+    w = (W - 80 - 2 * gap) / 3
+    o = []
+    for a, b in SIGN_BOXES:
+        o.append(R(x, y0, w, h, stroke='#888', sw=0.8, dash='5,4'))
+        o.append(T(x + 6, y0 + 11, a, 7, fill='#444') + (T(x + 6, y0 + h - 5, b, 6, fill='#777') if b else ''))
+        x += w + gap
+    return ''.join(o)
+
+
+def page(svg_body: str, name: str, sign: bool = True) -> str:
+    """One A3 sheet as a self-contained HTML document. sign=True (CEIG sheets): the drawing is made a little
+    smaller and the stamp strip is added under it."""
     frame = (R(15, 15, W - 30, H - 30, sw=1.2) + R(FR[0], FR[1], FR[2] - FR[0], FR[3] - FR[1], sw=1.6))
+    body = frame + svg_body
+    if sign:
+        body = f'<g transform="translate({W * (1 - SIGN_K) / 2:.1f} 0) scale({SIGN_K})">' + body + '</g>' + sign_strip()
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="420mm" height="297mm" '
-           f'font-family="{FONT}">' + R(0, 0, W, H, stroke='none', fill='#fff') + frame + svg_body + '</svg>')
+           f'font-family="{FONT}">' + R(0, 0, W, H, stroke='none', fill='#fff') + body + '</svg>')
     return ('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(name) + '</title>'
             '<style>@page{size:420mm 297mm;margin:0}html,body{margin:0;padding:0;background:#fff}svg{display:block}</style>'
             '</head><body>' + svg + '</body></html>')

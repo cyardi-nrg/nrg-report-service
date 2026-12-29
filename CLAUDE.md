@@ -1,4 +1,4 @@
-# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.1, 2026-11-18)
+# NRG Technologists — standing rules for solar design work (CLAUDE.md v1.2, 2026-12-29)
 
 The owner is not a coder. These rules come from the owner's corrections on real projects. Follow them on
 **every** project, without being told again.
@@ -26,6 +26,19 @@ The owner is not a coder. These rules come from the owner's corrections on real 
 - Apartment towers: keep them clean — cream walls, a darker base and corner strips, only one or two stacks of
   windows per wall with split-AC units; never a window everywhere. Use a street-view photo when the owner gives
   one (viewer v2.3 does this for residential buildings of 6+ floors).
+
+## CEIG drawings (SLD, equipment layout / GA, earthing layout)
+- Made by the Design Lab worker (nrg/sld.py, nrg/ceigplan.py, nrg/ceigkit.py, v1.16.0+). The format to match is the
+  set Ankit submits to CEIG (owner's samples, Dec 2026: Express Eng., Rajesh Parikh, Shah Amit, Manish Dinkar, Baniyan Resort).
+- Every sheet: NRG title block on the right, system description, "released for: approval", and under the frame room for
+  three stamps: customer, electrical supervisor (permit no.), licensed contractor (licence no.). Never draw or copy a
+  signature or stamp; they are put on the print by hand.
+- SLD must show: DG note ("DG set is not present on site…" or the changeover + interlocking logic table), the fire
+  detection / suppression note, earth leakage protection on the solar feeder, AC cable size with length, max. length
+  and current capacity, ACDB (SPD, lamps, contactor, NVR, breaker), solar meter, net meter, inverter and module legends.
+- Earthing layout: three pits named EPDC, EPAC, EPLA, 3 m apart; LA with its range circle; pit section as per IS 3043;
+  general notes. Equipment layout: roof sizes in mm, module count on each table, inverter + ACDB + DCDB + fire extinguisher.
+- Open with the owner (do not change without asking): earth cable sizes (Ankit 16 / 4 sq mm, ours 25 / 6 sq mm).
 
 ## Order of work and deliverables
 1. 2D layout first, for approval. 2. Then 3D views (Design Lab viewer look, NRG branding).
