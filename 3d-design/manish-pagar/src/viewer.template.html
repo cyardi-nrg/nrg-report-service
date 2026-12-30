@@ -1,0 +1,634 @@
+<!doctype html>
+<!--
+  Manish Pagar, Kalali (Vadodara) — 20 x 625 Wp = 12.50 kWp — 3D viewer
+  Version: v1.0 (2026-11-30) · NRG Technologists
+  Design: approved 2D layout v1.2 (625 Wp x 20), inlined by build.mjs from "src/Manish Pagar - layout v1.2.json" (LAYOUT placeholder).
+          x = east, y = NORTH in the data; in three.js x = east, z = SOUTH (z = -y), so north = -z.
+  Structure: raised GI tables on the terrace floor — one column under each panel row, frames at the 13 leg positions
+             in the data (rafter down the slope + its columns), purlins under the top and bottom edge of every row,
+             base plate under every column. Every leg is checked to stand inside the parapet before rendering.
+  House: G+2 bungalow on the terrace outline, contemporary look only (plaster, stone feature wall, glass, timber louvres,
+         box window) — representative, not the actual facade. Water tank on a stone-clad tower in the SW cut-out.
+  Surroundings are kept plain: ground plane + a few simple trees well away from the panels.
+  Built by build.mjs, which inlines three.js r158 (THREE), the NRG logo (LOGO) and the layout (LAYOUT) -> one offline file.
+  URL option:  ?capture=1  -> no buttons, used by render.mjs for the stills
+  Client-facing: no structure weights, member sizes or calculations here.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Manish Pagar 3D v1.0</title>
+<style>
+  :root { --ink:#0f172a; --muted:#475569; --accent:#f59e0b; --panel:#ffffffee; --line:#e2e8f0; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#cfdcea; font-family:"Liberation Sans", Arial, Helvetica, sans-serif; color:var(--ink); overflow:hidden; }
+  #stage { position:fixed; inset:0; }
+  #c { display:block; width:100%; height:100%; touch-action:none; }
+  #labels { position:absolute; inset:0; pointer-events:none; }
+  .lbl { position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-size:clamp(10px,1.35vh,15px);
+         font-weight:700; color:#fff; background:#0f172acc; padding:.3em .6em; border-radius:.4em; border-left:3px solid var(--accent); }
+  .lbl::after { content:""; position:absolute; left:50%; top:100%; width:1px; height:1.1em; background:#0f172acc; }
+  .lbl small { display:block; font-weight:400; opacity:.85; font-size:.85em; }
+
+  #brand { position:absolute; left:2.2vh; top:2.2vh; display:flex; align-items:center; gap:1.6vh; background:#fff; min-width:37.5vh;
+           padding:1vh 2vh 1vh 1.2vh; border-radius:1vh; box-shadow:0 .4vh 1.6vh #0f172a22; }
+  #brand img { height:10.5vh; width:auto; display:block; }
+  #brand .n { font-weight:800; font-size:2.6vh; letter-spacing:.08em; line-height:1; color:#0000fe; }
+  #brand .s { font-size:1.4vh; color:var(--muted); letter-spacing:.12em; margin-top:.7vh; }
+
+  #caption { position:absolute; left:2.2vh; bottom:3vh; max-width:70%; background:#0f172ad9; color:#fff; padding:1.4vh 2.2vh 1.5vh;
+             border-radius:1vh; border-left:.6vh solid var(--accent); transition:opacity .5s; }
+  #caption .t { font-weight:800; font-size:3vh; line-height:1.15; }
+  #caption .s { font-size:1.8vh; opacity:.9; margin-top:.6vh; line-height:1.35; }
+
+  #spec { position:absolute; right:2.2vh; top:2.2vh; background:#ffffffe8; border-radius:1vh; padding:1.2vh 1.6vh; font-size:1.45vh;
+          line-height:1.55; box-shadow:0 .4vh 1.6vh #0f172a22; }
+  #spec b { font-size:1.75vh; }
+  #compass { position:absolute; right:2.6vh; bottom:3vh; width:8vh; height:8vh; }
+  #note { position:absolute; right:12vh; bottom:3.4vh; font-size:1.15vh; color:#0f172a; background:#fff; padding:.4vh .8vh; border-radius:.5vh; }
+
+  #ui { position:fixed; left:50%; transform:translateX(-50%); top:1.6vh; display:flex; flex-wrap:wrap; gap:6px; justify-content:center;
+        max-width:min(760px, calc(100% - 32px)); }
+  #ui button { font:600 13px/1 "Liberation Sans", Arial, sans-serif; border:1px solid var(--line); background:var(--panel);
+               padding:8px 11px; border-radius:8px; cursor:pointer; color:var(--ink); box-shadow:0 2px 6px #0f172a1a; }
+  #ui button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #help { position:fixed; left:50%; transform:translateX(-50%); bottom:1.2vh; font-size:12px; color:#334155; background:#ffffffc0;
+          padding:4px 10px; border-radius:6px; }
+  body.capture #ui, body.capture #help { display:none; }
+  @media (max-width: 700px) {
+    #spec { display:none; }
+    #brand { top:auto; bottom:17vh; min-width:0; }
+    #brand img { height:8vh; }
+    #ui { top:8px; }
+    #ui button { padding:7px 8px; font-size:12px; }
+    #caption { max-width:calc(100% - 4vh); bottom:2vh; }
+    #compass { bottom:auto; top:190px; width:56px; height:56px; right:12px; }
+    #note, #help { display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+  <div id="brand">
+    <img src="/*__LOGO__*/" alt="NRG Technologists Pvt. Ltd.">
+    <div><div class="n">SOLAR EPC</div><div class="s">VADODARA · GUJARAT</div></div>
+  </div>
+  <div id="spec">
+    <b>Manish Pagar, Kalali</b><br>
+    20 × 625 Wp = 12.50 kWp<br>
+    ≈ 18,100 units a year<br>
+    Raised GI structure · lowest edge 3.5 ft · 10° south
+  </div>
+  <div id="caption"><div class="t"></div><div class="s"></div></div>
+  <svg id="compass" viewBox="-50 -50 100 100" aria-label="North arrow">
+    <circle r="46" fill="#ffffffd8" stroke="#0f172a33" stroke-width="2"/>
+    <g id="needle">
+      <path d="M0,-38 L11,4 L0,-3 L-11,4 Z" fill="#dc2626"/>
+      <path d="M0,38 L11,4 L0,-3 L-11,4 Z" fill="#94a3b8"/>
+    </g>
+    <text id="nlabel" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="800" fill="#0f172a">N</text>
+  </svg>
+  <div id="note">Concept visualisation · terrace sizes from Google satellite; house facade representative — verify on site · v1.0</div>
+</div>
+
+<div id="ui">
+  <button data-view="aerialse">Aerial SE</button>
+  <button data-view="aerialsw">Aerial SW</button>
+  <button data-view="aerialnw">Aerial NW</button>
+  <button data-view="top">Top view</button>
+  <button data-view="closeup">Close-up</button>
+  <button data-view="structure">Structure</button>
+  <button data-view="south">South</button>
+  <button data-view="approach">Approach</button>
+  <button id="tgLabels" class="on">Labels</button>
+  <button id="tgBos" class="on">Structure on/off</button>
+</div>
+<div id="help">Drag to rotate · right-drag / two fingers to pan · scroll / pinch to zoom</div>
+
+<script>/*__THREE__*/</script>
+<script>
+(function () {
+'use strict';
+var VERSION = 'v1.0';
+var Q = new URLSearchParams(location.search);
+var CAPTURE = Q.has('capture');
+if (CAPTURE) document.body.classList.add('capture');
+
+// ======================================================================= site data (metres)
+var L = /*__LAYOUT__*/;                                   // approved 2D layout v1.2 (do not edit here; edit the JSON)
+var POLY = L.terrace_polygon;                              // terrace outline (outer face of the parapet), CCW, x east / y north
+var TANK = L.tank;                                         // tank box in the SW cut-out, OUTSIDE the terrace polygon
+var PNL = L.panel;
+var TILT = THREE.MathUtils.degToRad(PNL.tilt_deg);         // 10°, facing south
+var LOW = PNL.low_edge;                                    // 1.0668 m = 3.5 ft: lowest panel edge above the terrace floor
+var Y0 = L.rows_south_edge_y[0];                           // south edge of the front row
+var PLINTH = 0.45, FLOOR_H = 3.2, FLOORS = 3;              // ASSUMED: G+2, 0.45 m plinth, 3.2 m floor to floor
+var ROOF = PLINTH + FLOORS * FLOOR_H;                       // terrace slab top ≈ 10.05 m
+var PARAPET = L.parapet_h, PT = 0.23;                      // 3 ft parapet, 230 mm wall
+var PURLIN_D = 0.06, RAFTER_D = 0.08;                      // depths used only to place the members (not shown to the client)
+var CX = 6.135, CY = 4.5;                                  // model centre (data coords)
+function W(x, y, h) { return new THREE.Vector3(x - CX, h || 0, -(y - CY)); }
+function hp(y) { return ROOF + LOW + (y - Y0) * Math.tan(TILT); }    // underside of the panel plane at north coordinate y
+
+// ======================================================================= renderer / scene
+var canvas = document.getElementById('c');
+var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: CAPTURE });
+renderer.setPixelRatio(CAPTURE ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+var scene = new THREE.Scene();
+var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 2000);
+
+function skyMesh(radius) {
+  var g = new THREE.SphereGeometry(radius, 48, 24);
+  var pos = g.attributes.position, col = [];
+  var top = new THREE.Color('#4f86cc'), hor = new THREE.Color('#e4ecf2'), gnd = new THREE.Color('#9c977f');
+  for (var i = 0; i < pos.count; i++) {
+    var y = pos.getY(i) / radius, c = new THREE.Color();
+    if (y >= 0) c.copy(hor).lerp(top, Math.pow(Math.min(1, y / 0.9), 0.55));
+    else c.copy(hor).lerp(gnd, Math.min(1, -y * 8));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+}
+scene.add(skyMesh(900));
+(function () {
+  var envScene = new THREE.Scene();
+  envScene.add(skyMesh(50));
+  var pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+})();
+scene.fog = new THREE.Fog('#dfe7ee', 160, 700);
+
+scene.add(new THREE.HemisphereLight('#dceaff', '#8a826c', 0.6));
+var sun = new THREE.DirectionalLight('#fff4e2', 2.5);
+(function () {     // late-morning sun from the south-east (Vadodara ~22°N): az 135°, elevation 50°
+  var az = THREE.MathUtils.degToRad(135), el = THREE.MathUtils.degToRad(50), d = 120;
+  sun.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, -Math.cos(az) * Math.cos(el) * d);
+})();
+sun.castShadow = true;
+sun.shadow.mapSize.set(CAPTURE ? 4096 : 2048, CAPTURE ? 4096 : 2048);
+var sc = sun.shadow.camera; sc.left = -28; sc.right = 28; sc.top = 28; sc.bottom = -28; sc.near = 20; sc.far = 260;
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun); scene.add(sun.target);
+
+// ======================================================================= procedural textures
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function canvasTex(w, h, draw, rx, ry) {
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  var t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx || 1, ry || 1);
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+// panel face: 6 x 22 half-cut cells (132-cell 625 Wp), only a THIN silver edge line (owner rule: no wide light border)
+var panelTex = canvasTex(240, 504, function (g, w, h) {
+  g.fillStyle = '#121b33'; g.fillRect(0, 0, w, h);
+  var fr = 2; g.strokeStyle = '#b9c0c9'; g.lineWidth = fr * 2; g.strokeRect(0, 0, w, h);
+  var cols = 6, rows = 22, gx = 2, gy = 2, mid = 4, m = fr + 3;
+  var cw = (w - 2 * m - (cols - 1) * gx) / cols, ch = (h - 2 * m - (rows - 1) * gy - mid) / rows;
+  for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) {
+    var x = m + i * (cw + gx), y = m + j * (ch + gy) + (j >= rows / 2 ? mid : 0);
+    var gr = g.createLinearGradient(x, y, x + cw, y + ch);
+    gr.addColorStop(0, '#1a2848'); gr.addColorStop(1, '#0b1226');
+    g.fillStyle = gr; g.fillRect(x, y, cw, ch);
+    g.fillStyle = '#34466b';
+    for (var b = 1; b <= 3; b++) g.fillRect(x + b * cw / 4 - 0.5, y, 1, ch);
+  }
+});
+var groundTex = canvasTex(256, 256, function (g, w, h) {
+  g.fillStyle = '#a7a083'; g.fillRect(0, 0, w, h);
+  var r = mulberry(7);
+  for (var i = 0; i < 3500; i++) { var v = r(); g.fillStyle = v < 0.33 ? '#99936f' : v < 0.66 ? '#b4ac8e' : '#8f9567'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+}, 60, 60);
+var tileTex = canvasTex(64, 64, function (g, w, h) { g.fillStyle = '#d9d4ca'; g.fillRect(0, 0, w, h); g.fillStyle = '#c3bdb2'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }, 1, 1);
+var stoneTex = canvasTex(128, 128, function (g, w, h) {
+  g.fillStyle = '#7d7468'; g.fillRect(0, 0, w, h);
+  var r = mulberry(9), y = 0;
+  while (y < h) { var rh = 10 + r() * 8, x = -r() * 30; while (x < w) { var rw = 26 + r() * 30, v = 100 + r() * 40;
+    g.fillStyle = 'rgb(' + (v + 15 | 0) + ',' + (v + 8 | 0) + ',' + (v | 0) + ')'; g.fillRect(x + 1, y + 1, rw - 2, rh - 2); x += rw; } y += rh; }
+}, 1, 1);
+function stoneMat(w, h) { var t = stoneTex.clone(); t.needsUpdate = true; t.repeat.set(w / 1.2, h / 1.2); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }); }
+
+// ======================================================================= materials
+var M = {
+  glass: new THREE.MeshPhysicalMaterial({ map: panelTex, roughness: 0.3, metalness: 0.0, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.55 }),
+  frame: new THREE.MeshStandardMaterial({ color: '#c7ccd3', metalness: 0.85, roughness: 0.35 }),
+  back:  new THREE.MeshStandardMaterial({ color: '#e8e8e4', roughness: 0.8 }),
+  gi:    new THREE.MeshStandardMaterial({ color: '#b8bec6', metalness: 0.8, roughness: 0.35 }),
+  ground:new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }),
+  trunk: new THREE.MeshStandardMaterial({ color: '#6b4f3a', roughness: 1 }),
+  leaf:  new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }),
+  plaster: new THREE.MeshStandardMaterial({ color: '#f3efe7', roughness: 0.85 }),
+  grey:  new THREE.MeshStandardMaterial({ color: '#8d8f91', roughness: 0.8 }),
+  tankPl:new THREE.MeshStandardMaterial({ color: '#d9d6cf', roughness: 0.9 }),
+  timber:new THREE.MeshStandardMaterial({ color: '#8a5a34', roughness: 0.7 }),
+  black: new THREE.MeshStandardMaterial({ color: '#1d1f22', roughness: 0.5, metalness: 0.3 }),
+  win:   new THREE.MeshStandardMaterial({ color: '#4a6378', roughness: 0.06, metalness: 0.55, envMapIntensity: 1.6 }),
+  tile:  new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.9 }),
+  pave:  new THREE.MeshStandardMaterial({ color: '#c9c3b8', roughness: 0.95 }),
+};
+
+function box(w, h, d, mat, cast, recv) {
+  var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.castShadow = cast !== false; m.receiveShadow = recv !== false;
+  return m;
+}
+function tube(points, r, mat) {
+  var path = new THREE.CurvePath();
+  for (var i = 0; i < points.length - 1; i++) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
+  var m = new THREE.Mesh(new THREE.TubeGeometry(path, points.length * 4, r, 8, false), mat);
+  m.castShadow = true; return m;
+}
+// box given in data coords: x0..x1 (east), y0..y1 (north), h0..h1 (height)
+function dbox(x0, x1, y0, y1, h0, h1, mat) {
+  var b = box(x1 - x0, h1 - h0, y1 - y0, mat); b.position.copy(W((x0 + x1) / 2, (y0 + y1) / 2, (h0 + h1) / 2)); return b;
+}
+// prism from a data-coords polygon [[x,y]...] between heights h0..h1
+function prism(poly, h0, h1, mat, holes) {
+  function pts(p) { return p.map(function (q) { return new THREE.Vector2(q[0] - CX, q[1] - CY); }); }
+  var s = new THREE.Shape(pts(poly));
+  (holes || []).forEach(function (h) { s.holes.push(new THREE.Path(pts(h))); });
+  var g = new THREE.ExtrudeGeometry(s, { depth: h1 - h0, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2);                       // shape (x, y) -> world (x, height, -y)
+  var m = new THREE.Mesh(g, mat); m.position.y = h0; m.castShadow = m.receiveShadow = true; return m;
+}
+// offset a CCW orthogonal polygon outward by d (negative = inward)
+function offsetPoly(p, d) {
+  var n = p.length, out = [];
+  for (var i = 0; i < n; i++) {
+    var a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n];
+    var e1 = [b[0] - a[0], b[1] - a[1]], e2 = [c[0] - b[0], c[1] - b[1]];
+    var l1 = Math.hypot(e1[0], e1[1]), l2 = Math.hypot(e2[0], e2[1]);
+    var n1 = [e1[1] / l1, -e1[0] / l1], n2 = [e2[1] / l2, -e2[0] / l2], k = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+    out.push([b[0] + d * (n1[0] + n2[0]) / k, b[1] + d * (n1[1] + n2[1]) / k]);
+  }
+  return out;
+}
+function inPoly(p, x, y) {
+  var c = false;
+  for (var i = 0, j = p.length - 1; i < p.length; j = i++) {
+    if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  }
+  return c;
+}
+// house outline offset outward by d, but stopping at the SW tower (vertex 8 = (0, 1.42)) so nothing pokes out beside it
+function houseOffset(d) {
+  var o = offsetPoly(POLY, d), res = [];
+  o.forEach(function (q, i) {
+    if (i === 8 && d > 0) { res.push([-d, POLY[8][1]], [TANK.x0 + 0.05, POLY[8][1]], [TANK.x0 + 0.05, POLY[8][1] - d]); }
+    else res.push(q);
+  });
+  return res;
+}
+
+var site = new THREE.Group(), bos = new THREE.Group();   // bos = GI structure (toggle)
+scene.add(site); scene.add(bos);
+var INNER = offsetPoly(POLY, -PT);                       // inside face of the parapet = usable terrace
+
+// ======================================================================= surroundings: plain ground + a few simple trees, well away from the panels
+var TREES = [];
+(function () {
+  var g = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), M.ground); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; site.add(g);
+  // paved apron round the house + path to the entrance (south)
+  var ap = dbox(-1.2, 13.5, -2.3, 10.2, 0, 0.03, M.pave); ap.castShadow = false; site.add(ap);
+  var pa = dbox(3.6, 5.4, -14, -2.3, 0, 0.03, M.pave); pa.castShadow = false; site.add(pa);
+  var spots = [[-9, 13], [-10, 3], [-8.5, -6], [22, 12], [21.5, 2], [20, -5], [2, 19], [10, 19.5], [16, 17]];
+  var r = mulberry(31);
+  var trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.24, 1, 7), M.trunk, spots.length);
+  var leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), M.leaf, spots.length * 2);
+  trunks.castShadow = leaves.castShadow = true;
+  var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3(), col = new THREE.Color();
+  spots.forEach(function (p, k) {
+    var pos = W(p[0], p[1], 0), th = 2.2 + r() * 1.8, cr = 1.5 + r() * 1.1;     // trees up to ~6.5 m, far below the 10 m terrace
+    m4.compose(p3.set(pos.x, th / 2, pos.z), q.identity(), s3.set(1, th, 1)); trunks.setMatrixAt(k, m4);
+    for (var j = 0; j < 2; j++) {
+      q.setFromEuler(new THREE.Euler(r(), r() * 6, r()));
+      m4.compose(p3.set(pos.x + (r() - 0.5) * 1.1, th + cr * (0.55 + j * 0.5), pos.z + (r() - 0.5) * 1.1), q, s3.set(cr * (1 - j * 0.25), cr * 0.8, cr * (1 - j * 0.25)));
+      leaves.setMatrixAt(k * 2 + j, m4); leaves.setColorAt(k * 2 + j, col.setHSL(0.24 + r() * 0.06, 0.38, 0.25 + r() * 0.08));
+    }
+  });
+  site.add(trunks); site.add(leaves); TREES.push(trunks, leaves);
+})();
+
+// ======================================================================= the house: G+2 bungalow, contemporary look (representative)
+(function () {
+  var xE = POLY[1][0];                                     // east face x = 12.27
+  site.add(prism(POLY, 0, ROOF, M.plaster));                                // body
+  site.add(prism(houseOffset(0.06), 0, PLINTH, M.grey));                   // plinth
+  for (var f = 1; f <= FLOORS; f++) {                                       // slab bands (projecting), top one under the parapet
+    var hb = PLINTH + f * FLOOR_H, d = f === FLOORS ? 0.18 : 0.26;
+    site.add(prism(houseOffset(d), hb - 0.26, hb - 0.02, M.plaster));
+  }
+  // terrace floor tiles + parapet (230 mm, inside the outline) with coping
+  var fl = prism(INNER, ROOF, ROOF + 0.015, M.tile); fl.castShadow = false; site.add(fl);
+  tileTex.repeat.set(1 / 0.6, 1 / 0.6);
+  site.add(prism(POLY, ROOF, ROOF + PARAPET - 0.05, M.plaster, [INNER]));
+  site.add(prism(offsetPoly(POLY, 0.03), ROOF + PARAPET - 0.05, ROOF + PARAPET, M.grey, [offsetPoly(POLY, -PT - 0.03)]));
+
+  // window on a face. face: 's','n','e','w'; a = position along the face (x for s/n, y for e/w), at = face coordinate
+  function win(face, a, at, h, w, hh, nosill) {
+    var s = face === 's' ? -1 : face === 'n' ? 1 : 0, e = face === 'e' ? 1 : face === 'w' ? -1 : 0, ns = s !== 0;
+    function pl(off, ww, hh2, th, mat, dh) {
+      var b = ns ? dbox(a - ww / 2, a + ww / 2, at + s * off - th / 2, at + s * off + th / 2, h - hh2 / 2 + (dh || 0), h + hh2 / 2 + (dh || 0), mat)
+                 : dbox(at + e * off - th / 2, at + e * off + th / 2, a - ww / 2, a + ww / 2, h - hh2 / 2 + (dh || 0), h + hh2 / 2 + (dh || 0), mat);
+      site.add(b);
+    }
+    pl(0.03, w + 0.12, hh + 0.12, 0.06, M.black);
+    pl(0.065, w, hh, 0.02, M.win);
+    if (w > 1.5) pl(0.08, 0.05, hh, 0.03, M.black);
+    if (!nosill) pl(0.12, w + 0.2, 0.06, 0.24, M.grey, -hh / 2 - 0.09);   // sill
+  }
+  var g1 = PLINTH, f1 = PLINTH + FLOOR_H, f2 = PLINTH + 2 * FLOOR_H;
+
+  // ---- south (entrance) face, y = 0, x 3.18 .. 12.27
+  // entrance: timber door + stone feature wall beside the tower, cantilever canopy
+  site.add(dbox(3.18, 5.6, -0.12, 0, g1, f1 - 0.3, stoneMat(2.4, 2.9)));
+  site.add(dbox(3.75, 5.0, -0.17, -0.12, g1, g1 + 2.45, M.timber));
+  site.add(dbox(3.68, 5.07, -0.15, -0.11, g1 + 2.45, g1 + 2.55, M.black));
+  site.add(dbox(3.2, 6.0, -1.6, 0, f1 - 0.45, f1 - 0.27, M.plaster));                 // canopy
+  // GF: full-height sliding glass wall
+  win('s', 8.9, 0, g1 + 1.35, 5.2, 2.5, true);
+  // FF: projecting box window
+  site.add(dbox(6.0, 11.8, -0.65, 0, f1 + 0.35, f1 + 0.5, M.grey));
+  site.add(dbox(6.0, 11.8, -0.65, 0, f2 - 0.35, f2 - 0.2, M.grey));
+  site.add(dbox(6.0, 6.15, -0.65, 0, f1 + 0.5, f2 - 0.35, M.grey));
+  site.add(dbox(11.65, 11.8, -0.65, 0, f1 + 0.5, f2 - 0.35, M.grey));
+  win('s', 8.9, -0.5, f1 + 1.6, 5.3, 2.2, true);
+  win('s', 4.4, 0, f1 + 1.6, 1.6, 1.5);
+  // SF: glass behind a timber louvre screen + a window over the entrance
+  win('s', 9.6, 0, f2 + 1.45, 3.8, 2.2);
+  for (var k = 0; k < 13; k++) site.add(dbox(7.75 + k * 0.32, 7.87 + k * 0.32, -0.32, -0.24, f2 + 0.25, f2 + 2.75, M.timber));
+  site.add(dbox(7.6, 11.85, -0.34, -0.2, f2 + 2.75, f2 + 2.85, M.timber));
+  win('s', 4.8, 0, f2 + 1.6, 2.2, 1.5);
+  // ---- east face, x = 12.27, y 0 .. 6.18
+  win('e', 1.8, xE, g1 + 1.45, 1.8, 1.6); win('e', 4.6, xE, g1 + 1.45, 1.8, 1.6);
+  win('e', 3.1, xE, f1 + 1.55, 4.2, 1.9);
+  for (k = 0; k < 14; k++) site.add(dbox(xE + 0.22, xE + 0.3, 0.9 + k * 0.32, 1.02 + k * 0.32, f1 + 0.3, f1 + 2.8, M.timber));
+  site.add(dbox(xE + 0.18, xE + 0.34, 0.75, 5.25, f1 + 2.8, f1 + 2.9, M.timber));
+  win('e', 1.8, xE, f2 + 1.55, 1.6, 1.5); win('e', 4.6, xE, f2 + 1.55, 1.6, 1.5);
+  // ---- north faces
+  [g1, f1, f2].forEach(function (h) {
+    win('n', 9.7, POLY[2][1], h + 1.55, 2.4, 1.4);
+    win('n', 4.6, POLY[4][1], h + 1.55, 1.8, 1.4);
+    win('n', 1.0, POLY[6][1], h + 1.7, 0.9, 0.6);
+    win('w', 3.5, POLY[7][0], h + 1.55, 1.6, 1.5);
+    win('w', 6.6, POLY[7][0], h + 1.55, 1.6, 1.5);
+    win('e', 7.6, POLY[3][0], h + 1.55, 1.2, 1.4);
+  });
+
+  // ---- SW tower (stair / utility, stone-clad) carrying the water tank: top of tank = terrace + 7 ft
+  var T = TANK, topT = ROOF + T.h, tw = T.x1 - T.x0, td = T.y1 - T.y0, towerTop = ROOF + 0.95;
+  site.add(dbox(T.x0, T.x1, T.y0, T.y1, 0, towerTop, stoneMat(tw, towerTop)));
+  site.add(dbox(T.x0 - 0.04, T.x1 + 0.0, T.y0 - 0.04, T.y1, towerTop, towerTop + 0.08, M.grey));     // coping
+  site.add(dbox(T.x0 + 0.12, T.x1 - 0.12, T.y0 + 0.12, T.y1 - 0.12, towerTop + 0.08, topT - 0.03, M.tankPl)); // RCC water tank
+  site.add(dbox(T.x0 + 0.08, T.x1 - 0.08, T.y0 + 0.08, T.y1 - 0.08, topT - 0.03, topT, M.grey));            // tank lid slab
+  site.add(dbox(1.2, 1.8, 0.0, 0.6, topT, topT + 0.03, M.black));                                          // manhole cover
+  site.add(dbox(2.6, 2.68, 0.7, 0.78, topT, topT + 0.35, M.grey));                                          // vent pipe
+  // narrow stair windows (south + west faces of the tower)
+  [g1 + 1.6, f1 + 1.6, f2 + 1.6].forEach(function (h) {
+    site.add(dbox(1.4, 1.9, T.y0 - 0.04, T.y0 - 0.01, h - 0.9, h + 0.9, M.black));
+    site.add(dbox(1.45, 1.85, T.y0 - 0.05, T.y0 - 0.03, h - 0.85, h + 0.85, M.win));
+    site.add(dbox(T.x0 - 0.04, T.x0 - 0.01, 0.0, 0.5, h - 0.9, h + 0.9, M.black));
+    site.add(dbox(T.x0 - 0.05, T.x0 - 0.03, 0.05, 0.45, h - 0.85, h + 0.85, M.win));
+  });
+  // steel cat ladder from the terrace floor up the tower's north face to the tank top
+  var ly = T.y1 + PT + 0.1, lx = [0.75, 1.2];
+  lx.forEach(function (x) { site.add(dbox(x - 0.02, x + 0.02, ly - 0.02, ly + 0.02, ROOF, topT + 0.6, M.gi)); });
+  for (var r = ROOF + 0.3; r < topT + 0.5; r += 0.3) site.add(dbox(lx[0], lx[1], ly - 0.012, ly + 0.012, r - 0.012, r + 0.012, M.gi));
+  [lx[0], lx[1]].forEach(function (x) { site.add(dbox(x - 0.02, x + 0.02, T.y1 - 0.25, ly, topT + 0.56, topT + 0.6, M.gi)); });
+})();
+
+// ======================================================================= panels + raised GI structure
+var CHECK = { panels: 0, rows: [0, 0, 0], legs: 0, legsInside: 0, legsOnTank: 0, problems: [] };
+var ROWINFO = [];
+(function () {
+  var sinT = Math.sin(TILT), cosT = Math.cos(TILT), tanT = Math.tan(TILT);
+  // ---- panels (portrait: long side down the slope)
+  var geo = new THREE.BoxGeometry(PNL.w, PNL.t, PNL.l), mats = [M.frame, M.frame, M.glass, M.back, M.frame, M.frame];
+  var mods = new THREE.InstancedMesh(geo, mats, L.panels.length); mods.castShadow = mods.receiveShadow = true;
+  var q = new THREE.Quaternion().setFromEuler(new THREE.Euler(TILT, 0, 0)), one = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4();
+  L.panels.forEach(function (p, i) {
+    var yc = p.y_south + p.d / 2, xc = p.x0 + p.w / 2;
+    var c = W(xc, yc, hp(yc) + (PNL.t / 2) / cosT);
+    m4.compose(c, q, one); mods.setMatrixAt(i, m4);
+    CHECK.panels++; CHECK.rows[p.row]++;
+    var R = ROWINFO[p.row] || (ROWINFO[p.row] = { x0: 1e9, x1: -1e9, y0: p.y_south, y1: p.y_south + p.d });
+    R.x0 = Math.min(R.x0, p.x0); R.x1 = Math.max(R.x1, p.x0 + p.w);
+  });
+  site.add(mods);
+
+  // ---- structure. Frames are at the leg x-positions; a frame's rafter runs under every row that has a leg at that x
+  var frames = {};
+  L.legs.forEach(function (g) {
+    var key = g.row === 2 ? 'n' + g.x : 'f' + g.x;             // north row has its own frames
+    (frames[key] = frames[key] || { x: g.x, legs: [] }).legs.push(g);
+  });
+  function plate(x, y) {
+    bos.add(dbox(x - 0.1, x + 0.1, y - 0.1, y + 0.1, ROOF + 0.015, ROOF + 0.027, M.gi));
+    [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (s) {      // anchor bolts
+      var b = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 6), M.black);
+      b.position.copy(W(x + s[0] * 0.07, y + s[1] * 0.07, ROOF + 0.04)); bos.add(b);
+    });
+  }
+  Object.keys(frames).forEach(function (k) {
+    var F = frames[k], rows = F.legs.map(function (g) { return g.row; });
+    var ya = Math.min.apply(null, rows.map(function (r) { return ROWINFO[r].y0; })) + 0.06;
+    var yb = Math.max.apply(null, rows.map(function (r) { return ROWINFO[r].y1; })) - 0.06;
+    // rafter: top face = underside of the purlins, following the 10° plane
+    var ym = (ya + yb) / 2, len = (yb - ya) / cosT;
+    var raf = box(0.05, RAFTER_D, len, M.gi);
+    raf.rotation.x = TILT; raf.position.copy(W(F.x, ym, hp(ym) - PURLIN_D - (RAFTER_D / 2) / cosT)); bos.add(raf);
+    F.legs.forEach(function (g) {
+      var top = hp(g.y) - PURLIN_D - RAFTER_D / cosT;           // underside of the rafter at the column
+      var col = dbox(g.x - 0.04, g.x + 0.04, g.y - 0.04, g.y + 0.04, ROOF + 0.027, top, M.gi); bos.add(col);
+      plate(g.x, g.y);
+      // knee braces column -> rafter, up and down the slope
+      [-0.55, 0.55].forEach(function (dy) {
+        var yr = g.y + dy; if (yr < ya + 0.05 || yr > yb - 0.05) return;
+        bos.add(tube([W(g.x, g.y, top - 0.45), W(g.x, yr, hp(yr) - PURLIN_D - RAFTER_D / cosT - 0.01)], 0.018, M.gi));
+      });
+      CHECK.legs++;
+      var inside = [[-0.1, -0.1], [-0.1, 0.1], [0.1, -0.1], [0.1, 0.1]].every(function (s) { return inPoly(INNER, g.x + s[0], g.y + s[1]); });
+      if (inside) CHECK.legsInside++; else CHECK.problems.push('leg outside the parapet at x ' + g.x + ', y ' + g.y);
+      if (g.x > TANK.x0 && g.x < TANK.x1 && g.y > TANK.y0 && g.y < TANK.y1) { CHECK.legsOnTank++; CHECK.problems.push('leg on the tank at x ' + g.x); }
+      if (Math.abs(g.y - (ROWINFO[g.row].y0 + ROWINFO[g.row].y1) / 2) > 0.3) CHECK.problems.push('leg not under its row at x ' + g.x);
+    });
+  });
+  // purlins: along each row, under the top and bottom edge of the panels (sit on the rafters)
+  ROWINFO.forEach(function (R) {
+    [R.y0 + 0.2, R.y1 - 0.2].forEach(function (y) {
+      bos.add(dbox(R.x0 + 0.03, R.x1 - 0.03, y - 0.025, y + 0.025, hp(y) - PURLIN_D, hp(y) - 0.004, M.gi));
+    });
+  });
+  // frame spacing check (<= 2.8 m) per row
+  [0, 1, 2].forEach(function (r) {
+    var xs = L.legs.filter(function (g) { return g.row === r; }).map(function (g) { return g.x; }).sort(function (a, b) { return a - b; });
+    for (var i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > 2.8 + 1e-6) CHECK.problems.push('frames ' + (xs[i] - xs[i - 1]).toFixed(2) + ' m apart in row ' + r);
+  });
+  if (CHECK.panels !== 20 || CHECK.rows.join() !== '7,10,3') CHECK.problems.push('panel count ' + CHECK.panels + ' rows ' + CHECK.rows.join('/'));
+  if (CHECK.legs !== 13 || CHECK.legsInside !== 13) CHECK.problems.push('legs ' + CHECK.legs + ', inside ' + CHECK.legsInside);
+  if (CHECK.problems.length) console.error('LAYOUT CHECK: ' + CHECK.problems.join('; '));
+})();
+
+// ======================================================================= labels
+function rowLbl(r, dh) { var R = ROWINFO[r]; return W((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2, hp((R.y0 + R.y1) / 2) + (dh || 0.3)); }
+var LABELS = {
+  front: { p: rowLbl(0), t: 'Front row', s: '7 panels' },
+  back:  { p: rowLbl(1), t: 'Back row', s: '10 panels' },
+  north: { p: rowLbl(2), t: 'North row', s: '3 panels · same 10° plane' },
+  tank:  { p: W((TANK.x0 + TANK.x1) / 2, (TANK.y0 + TANK.y1) / 2, ROOF + TANK.h + 0.6), t: 'Water tank', s: '7 ft above the terrace' },
+  walk:  { p: W(8.5, 0.75, ROOF + 0.5), t: 'Walkway for cleaning', s: 'South strip kept free' },
+  cols:  { p: W(6.623, 2.4729, ROOF + 0.55), t: 'One column under each row', s: 'Frames ≤ 2.8 m apart · base plate under every column' },
+  colsN: { p: W(5.339, 7.2045, ROOF + 0.6), t: 'North row', s: 'Its own frames' },
+  house: { p: W(12.27, 3, ROOF * 0.55), t: 'Ground + 2', s: 'Terrace ≈ 10 m above ground' },
+  low:   { p: W(10.0, 1.3, ROOF + LOW + 0.1), t: 'Lowest edge 3.5 ft', s: 'Above the terrace floor' },
+};
+var labelBox = document.getElementById('labels');
+Object.keys(LABELS).forEach(function (k) {
+  var d = document.createElement('div'); d.className = 'lbl';
+  d.innerHTML = LABELS[k].t + (LABELS[k].s ? '<small>' + LABELS[k].s + '</small>' : '');
+  labelBox.appendChild(d); LABELS[k].el = d;
+});
+var labelsOn = true, visibleLabels = null;
+var tmpV = new THREE.Vector3();
+function updateLabels() {
+  var w = canvas.clientWidth, h = canvas.clientHeight;
+  Object.keys(LABELS).forEach(function (k) {
+    var Lb = LABELS[k], show = labelsOn && (!visibleLabels || visibleLabels.indexOf(k) >= 0);
+    if (show) {
+      tmpV.copy(Lb.p).project(camera);
+      show = tmpV.z < 1 && Math.abs(tmpV.x) < 0.95 && Math.abs(tmpV.y) < 0.92 && camera.position.distanceTo(Lb.p) < 160;
+      if (show) { Lb.el.style.left = ((tmpV.x + 1) / 2 * w) + 'px'; Lb.el.style.top = ((1 - tmpV.y) / 2 * h - 14) + 'px'; }
+    }
+    Lb.el.style.display = show ? 'block' : 'none';
+  });
+}
+
+// ======================================================================= compass
+var needle = document.getElementById('needle'), nlabel = document.getElementById('nlabel');
+var cTarget = new THREE.Vector3();
+function updateCompass() {
+  // screen-up = the camera's forward direction on the ground (or its up vector when looking straight down)
+  var f = new THREE.Vector3(); camera.getWorldDirection(f);
+  if (Math.hypot(f.x, f.z) < 1e-3) f.copy(camera.up).applyQuaternion(camera.quaternion);
+  var ang = Math.atan2(-f.x, -f.z);                       // angle of north from screen-up, clockwise positive
+  if (!isFinite(ang)) ang = 0;
+  needle.setAttribute('transform', 'rotate(' + (ang * 180 / Math.PI).toFixed(1) + ')');
+  nlabel.setAttribute('x', (Math.sin(ang) * 39).toFixed(1)); nlabel.setAttribute('y', (-Math.cos(ang) * 39).toFixed(1));
+}
+var capEl = document.getElementById('caption'), capT = capEl.querySelector('.t'), capS = capEl.querySelector('.s');
+function setCaption(t, s) { capT.textContent = t || ''; capS.textContent = s || ''; capEl.style.opacity = t ? 1 : 0; }
+
+// ======================================================================= views (stills + buttons). p / t in world coords, built from data coords
+function V(x, y, h) { return W(x, y, h).toArray(); }
+var TITLE = 'Manish Pagar, Kalali — 12.50 kWp';
+var VIEWS = {
+  aerialse:  { file: '01 aerial south-east', p: V(24, -12, 24.5), t: V(6.3, 3.8, 8.6), cap: [TITLE, 'Aerial view from the south-east · 20 panels facing south at 10°'], lab: ['front', 'back', 'north'] },
+  aerialsw:  { file: '02 aerial south-west', p: V(-12.5, -14, 24), t: V(5.5, 3.8, 8.4), cap: [TITLE, 'Aerial view from the south-west · water tank on the stone tower, 7 ft above the terrace'], lab: ['tank', 'front', 'back'] },
+  aerialnw:  { file: '03 aerial north-west', p: V(-13, 21, 24), t: V(6, 4, 8.6), cap: [TITLE, 'Aerial view from the north-west · north row continues the same tilted plane'], lab: ['north', 'tank'] },
+  top:       { file: '04 top view', p: V(6.135, 3.7, 34), t: V(6.135, 4.2, 10), cap: ['Top view · north ↑', 'Front 7 · back 10 · north 3 = 20 × 625 Wp = 12.50 kWp'], lab: ['front', 'back', 'north', 'tank', 'walk'] },
+  closeup:   { file: '05 close-up', p: V(15.8, -2.2, ROOF + 4.3), t: V(7.0, 4.4, ROOF + 0.9), fov: 46, cap: ['Close-up of the panels', '625 Wp panels in portrait, lowest edge 3.5 ft above the terrace, tilted 10° to the south'], lab: ['front', 'back', 'low'] },
+  structure: { file: '06 structure', p: V(1.0, 8.15, ROOF + 1.15), t: V(7.6, 2.6, ROOF + 0.75), fov: 62, cap: ['Structure · under the panels', 'Raised GI tables: one column under each panel row, purlins under the top and bottom edge, base plate under every column'], lab: ['cols', 'colsN'] },
+  south:     { file: '07 south elevation', p: V(6.135, -95, 15.5), t: V(6.135, 4, 6.6), fov: 11, notrees: true, cap: ['South elevation', 'Panels face south at 10°, lowest edge 3.5 ft above the terrace · water tank tower on the left (south-west)'], lab: [] },
+  approach:  { file: '08 approach', p: V(16, -19, 1.6), t: V(6.0, 3, 6.6), fov: 50, cap: ['Approach from the south at eye level', 'The low 10° tables are hardly seen from the street — the facade stays clean'], lab: [] },
+};
+
+// ======================================================================= orbit controls (mouse + touch)
+var ctl = { target: new THREE.Vector3(0, 8, 0), r: 70, th: 0.8, ph: 1.0 };
+function setFrom(pos, tg) {
+  ctl.target.copy(tg);
+  var d = pos.clone().sub(tg); ctl.r = d.length();
+  ctl.ph = Math.acos(Math.max(-1, Math.min(1, d.y / ctl.r))); ctl.th = Math.atan2(d.x, d.z);
+}
+function applyCtl() {
+  ctl.ph = Math.max(0.02, Math.min(1.54, ctl.ph)); ctl.r = Math.max(2.5, Math.min(260, ctl.r));
+  var s = Math.sin(ctl.ph);
+  camera.position.set(ctl.target.x + ctl.r * s * Math.sin(ctl.th), ctl.target.y + ctl.r * Math.cos(ctl.ph), ctl.target.z + ctl.r * s * Math.cos(ctl.th));
+  if (camera.position.y < 0.6) camera.position.y = 0.6;
+  camera.lookAt(ctl.target);
+  cTarget.copy(ctl.target);
+}
+var anim = null;
+if (!CAPTURE) {
+  var ptrs = {}, last = null;
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  canvas.addEventListener('pointerdown', function (e) { anim = null; canvas.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }; last = null; });
+  canvas.addEventListener('pointerup', function (e) { delete ptrs[e.pointerId]; last = null; });
+  canvas.addEventListener('pointercancel', function (e) { delete ptrs[e.pointerId]; last = null; });
+  canvas.addEventListener('pointermove', function (e) {
+    var p = ptrs[e.pointerId]; if (!p) return;
+    var ids = Object.keys(ptrs), dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (ids.length === 1) {
+      if (p.b === 2 || p.sh) pan(dx, dy); else { ctl.th -= dx * 0.006; ctl.ph -= dy * 0.006; }
+    } else if (ids.length === 2) {
+      var o = ptrs[ids[0] == e.pointerId ? ids[1] : ids[0]];
+      var dist = Math.hypot(e.clientX - o.x, e.clientY - o.y), mid = { x: (e.clientX + o.x) / 2, y: (e.clientY + o.y) / 2 };
+      if (last) { ctl.r *= last.d / dist; pan(mid.x - last.m.x, mid.y - last.m.y); }
+      last = { d: dist, m: mid };
+    }
+    p.x = e.clientX; p.y = e.clientY;
+  });
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); anim = null; ctl.r *= Math.exp(e.deltaY * 0.0012); }, { passive: false });
+}
+function pan(dx, dy) {
+  var k = ctl.r * 0.0016, right = new THREE.Vector3(), fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd); right.crossVectors(fwd, camera.up).normalize();
+  fwd.y = 0; fwd.normalize();
+  ctl.target.addScaledVector(right, -dx * k).addScaledVector(fwd, dy * k);
+}
+function setFov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function showTrees(on) { TREES.forEach(function (t) { t.visible = on; }); }
+function flyTo(name) {
+  var v = VIEWS[name]; setFov(v.fov || 42); showTrees(!v.notrees);
+  anim = { from: { p: camera.position.clone(), g: ctl.target.clone() }, to: { p: new THREE.Vector3().fromArray(v.p), g: new THREE.Vector3().fromArray(v.t) }, t0: performance.now(), dur: 1400 };
+  setCaption(v.cap[0], v.cap[1]); visibleLabels = v.lab || null;
+}
+
+function resize() {
+  var w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+function setCam(p, g) { camera.position.copy(p); camera.lookAt(g); cTarget.copy(g); }
+function renderNow() { camera.updateMatrixWorld(); updateLabels(); updateCompass(); renderer.render(scene, camera); }
+
+// capture hooks (render.mjs)
+window.__nrg3d = {
+  version: VERSION, views: Object.keys(VIEWS), files: Object.keys(VIEWS).map(function (k) { return VIEWS[k].file; }), check: CHECK,
+  view: function (name) { var v = VIEWS[name]; setFov(v.fov || 42); showTrees(!v.notrees); setCam(new THREE.Vector3().fromArray(v.p), new THREE.Vector3().fromArray(v.t)); setCaption(v.cap[0], v.cap[1]); visibleLabels = v.lab || []; renderNow(); return true; },
+};
+
+if (CAPTURE) {
+  window.__nrg3d.view('aerialse');
+} else {
+  setFrom(new THREE.Vector3().fromArray(VIEWS.aerialse.p), new THREE.Vector3().fromArray(VIEWS.aerialse.t));
+  setCaption(VIEWS.aerialse.cap[0], 'Drag to look around · buttons for the views');
+  visibleLabels = VIEWS.aerialse.lab;
+  document.querySelectorAll('[data-view]').forEach(function (b) { b.addEventListener('click', function () { flyTo(b.dataset.view); }); });
+  document.getElementById('tgLabels').addEventListener('click', function () { labelsOn = !labelsOn; this.classList.toggle('on', labelsOn); });
+  document.getElementById('tgBos').addEventListener('click', function () { bos.visible = !bos.visible; this.classList.toggle('on', bos.visible); });
+  (function loop(now) {
+    if (anim) {
+      var u = Math.min(1, (now - anim.t0) / anim.dur), e = u * u * (3 - 2 * u);
+      setFrom(anim.from.p.clone().lerp(anim.to.p, e), anim.from.g.clone().lerp(anim.to.g, e)); if (u >= 1) anim = null;
+    }
+    applyCtl();
+    renderNow();
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+})();
+</script>
+</body>
+</html>
