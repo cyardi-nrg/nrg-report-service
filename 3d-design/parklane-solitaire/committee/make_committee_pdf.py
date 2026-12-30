@@ -1,4 +1,7 @@
-# Parklane Solitaire - committee presentation PDF v1.0 (2026-12-30), NRG Technologists
+# Parklane Solitaire - committee presentation PDF v1.1 (2026-12-30), NRG Technologists
+# v1.1 (owner: "show more of the 3D images, that is what impresses people"): clean 3D renders without labels
+#   (render_clean.mjs), a full-page 3D view, a 3D gallery page, bigger 3D on the design and NRG pages; 8 pages.
+# v1.0: first draft, 6 pages.
 # Writes "Parklane Solitaire - committee presentation v1.0.html" and renders it to PDF (A4 landscape) with Playwright.
 # Client-facing: no costs, steel or structure calculations (owner rule). Figures:
 #   70 kW common = 112 x 625 Wp (70.0 kW) or 99 x 710 Wp (70.3 kW); units = kWp x 1450; savings at Rs 7 a unit (to confirm
@@ -6,7 +9,7 @@
 #   Per-flat check: 2 panels x 84 flats = 168 panels; roof max 117 x 625 / 102 x 710 (walk v1.2); cabin tops C1, C2, C3
 #   at most about 20 x 625 / 18 x 710 (L1, L2 too small) - before water tanks, access and shade are allowed for.
 import os, subprocess, json
-VER = 'v1.0'  # draft for owner review
+VER = 'v1.1'  # draft for owner review
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = f'Parklane Solitaire - committee presentation {VER}'
 FLATS = 84
@@ -133,7 +136,7 @@ table.cmp td.good {{ background: #EEF3FF; }}
 
 def bar(title, n):
     return (f'<div class="bar"><div class="logo"><img src="{img("nrg-logo.png")}"></div>'
-            f'<div class="t">NRG TECHNOLOGISTS PVT. LTD. · SOLAR EPC SINCE 1985</div><div class="pg">{title} · {n} / 6</div></div>')
+            f'<div class="t">NRG TECHNOLOGISTS PVT. LTD. · SOLAR EPC SINCE 1985</div><div class="pg">{title} · {n} / 8</div></div>')
 
 FOOT = (f'<div class="foot"><span>Parklane Solitaire, Vishwamitri Road, Vadodara · 70 kW common rooftop solar · preliminary, for the managing committee</span>'
         f'<span>{VER} · 30 Dec 2026</span></div>')
@@ -144,7 +147,7 @@ pages = []
 # 1 - cover
 pages.append(f"""
 <div class="page" style="padding:0">
-  <img src="{img('aerial.jpg')}" style="position:absolute;right:0;top:0;width:169mm;height:210mm;object-fit:cover">
+  <img src="{img('c_aerial_se.jpg')}" style="position:absolute;right:0;top:0;width:169mm;height:210mm;object-fit:cover">
   <div style="position:absolute;left:0;top:0;bottom:0;width:128mm;background-color:#0B1F4B;padding:16mm 14mm;color:#fff">
     <div style="background:#fff;border-radius:10px;display:inline-block;padding:6px 10px"><img src="{img('nrg-logo.png')}" style="height:19mm"></div>
     <div style="margin-top:16mm;font-size:14px;letter-spacing:1.5px;opacity:.85">PROPOSAL FOR THE MANAGING COMMITTEE</div>
@@ -160,9 +163,23 @@ pages.append(f"""
   </div>
 </div>""")
 
+# 2 - full-page 3D view
+pages.append(f"""
+<div class="page" style="padding:0">
+  <img src="{img('c_aerial_sw.jpg')}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+  <div style="position:absolute;left:0;top:0;right:0;height:17mm;background-color:#0B1F4B;display:flex;align-items:center;padding:0 16mm;color:#fff">
+    <div style="background:#fff;border-radius:8px;padding:3px 6px;height:12mm;display:flex;align-items:center;margin-right:10px"><img src="{img('nrg-logo.png')}" style="height:10mm"></div>
+    <div style="font-size:13px;letter-spacing:.5px;opacity:.9">NRG TECHNOLOGISTS PVT. LTD. · SOLAR EPC SINCE 1985</div><div style="margin-left:auto;font-size:12px;opacity:.8">Your tower in 3D · 2 / 8</div></div>
+  <div style="position:absolute;left:16mm;bottom:14mm;background-color:rgba(11,31,75,.88);color:#fff;border-radius:12px;padding:8mm 10mm;max-width:150mm">
+    <div style="font-size:26px;font-weight:800">Parklane Solitaire with 70 kW of solar</div>
+    <div style="font-size:14px;margin-top:6px;opacity:.9">Aerial view from the south-west. Panels on all three wings of the terrace, raised 3 m on GI frames, facing south; the staircase and lift cabins stay clear.</div>
+  </div>
+  <div style="position:absolute;right:16mm;bottom:8mm;font-size:10px;color:#333;background-color:rgba(255,255,255,.8);padding:2px 6px;border-radius:4px">3D concept view · {VER}</div>
+</div>""")
+
 # 2 - the design
 pages.append(f"""
-<div class="page">{bar('The design', 2)}
+<div class="page">{bar('The design', 3)}
  <div class="body">
   <h2>One common system on the terrace, feeding the society's common meter</h2>
   <p class="lead">Lifts, water pumps, corridor and outdoor lights run on the common meter. Solar on the terrace brings that bill down for all 84 flats together.</p>
@@ -178,8 +195,8 @@ pages.append(f"""
         <div class="tile"><div class="v">10° south</div><div class="l">panel tilt for the best yearly output in Vadodara</div></div>
       </div>
       <div class="grid2" style="margin-top:12px">
-        <div><img src="{img('closeup.jpg')}" style="width:100%;border-radius:8px"><div class="cap">Panels in 2–3 row frames, walkways for cleaning</div></div>
-        <div><img src="{img('structure.jpg')}" style="width:100%;border-radius:8px"><div class="cap">Under the panels: one column under each row, people walk freely</div></div>
+        <div><img src="{img('c_top.jpg')}" style="width:100%;height:46mm;object-fit:cover;border-radius:8px"><div class="cap">From above: panels on all three wings, cabins kept free</div></div>
+        <div><img src="{img('c_south.jpg')}" style="width:100%;height:46mm;object-fit:cover;border-radius:8px"><div class="cap">From the south: the panels sit low behind the parapet</div></div>
       </div>
       <ul style="margin-top:10px">
         <li>Every column stands inside the parapet; nothing hangs over the edge of a 14-floor building.</li>
@@ -190,9 +207,24 @@ pages.append(f"""
   </div>
  </div>{FOOT}</div>""")
 
+# 4 - 3D gallery
+pages.append(f"""
+<div class="page">{bar('3D views', 4)}
+ <div class="body" style="margin-top:12mm">
+  <h2>A closer look at your terrace</h2>
+  <div style="display:grid;grid-template-columns:1.55fr 1fr;grid-template-rows:1fr 1fr;gap:10px;height:150mm;margin-top:6px">
+    <div style="grid-row:1 / span 2;position:relative"><img src="{img('c_close.jpg')}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">
+      <div style="position:absolute;left:10px;bottom:10px;background-color:rgba(11,31,75,.88);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px"><b>Close-up of the panels</b><br>Frames of 2–3 rows with walkways, so every panel can be cleaned</div></div>
+    <div style="position:relative"><img src="{img('c_structure.jpg')}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">
+      <div style="position:absolute;left:10px;bottom:10px;background-color:rgba(11,31,75,.88);color:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px"><b>Under the panels</b><br>3 m high: the terrace stays open and usable</div></div>
+    <div style="position:relative"><img src="{img('c_roof.jpg')}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">
+      <div style="position:absolute;left:10px;bottom:10px;background-color:rgba(11,31,75,.88);color:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px"><b>From the north-east</b><br>Every column inside the parapet</div></div>
+  </div>
+ </div>{FOOT}</div>""")
+
 # 3 - what the society gets
 pages.append(f"""
-<div class="page">{bar('What the society gets', 3)}
+<div class="page">{bar('What the society gets', 5)}
  <div class="body">
   <h2>₹{lakh(SAVE)} lakh off the common electricity bill, every year</h2>
   <p class="lead">At about ₹{TARIFF:.0f} a unit. We will confirm the figure from the society's last 12 electricity bills.</p>
@@ -225,7 +257,7 @@ pages.append(f"""
 # 4 - why not per flat
 r625, r710 = ROOF['625'] + CABIN['625'], ROOF['710'] + CABIN['710']
 pages.append(f"""
-<div class="page">{bar('Why common, not per flat', 4)}
+<div class="page">{bar('Why common, not per flat', 6)}
  <div class="body">
   <h2>Why panels for each flat do not make sense here</h2>
   <p class="lead">Even if we also use the tops of the staircase cabins, 2 panels for every flat simply do not fit on this roof.</p>
@@ -253,7 +285,7 @@ pages.append(f"""
 
 # 5 - why NRG
 pages.append(f"""
-<div class="page">{bar('Why NRG', 5)}
+<div class="page">{bar('Why NRG', 7)}
  <div class="body">
   <h2>Choose experience. Choose reliability.</h2>
   <p class="lead">Solar is a decision for the next 25 years. The company that builds it should still be there to look after it.</p>
@@ -274,13 +306,13 @@ pages.append(f"""
         <li><b>Local:</b> based in GIDC Makarpura, Vadodara, a short drive from Parklane Solitaire.</li>
       </ul>
     </div>
-    <div><img src="{img('ne.jpg')}" style="width:100%;border-radius:10px"><div class="cap">Your terrace from the north-east, 3D concept view.</div></div>
+    <div><img src="{img('c_aerial_se_wide.jpg')}" style="width:100%;height:100mm;object-fit:cover;object-position:50% 0;border-radius:10px"><div class="cap">Your tower from the south-east, 3D concept view.</div></div>
   </div>
  </div>{FOOT}</div>""")
 
 # 6 - next steps
 pages.append(f"""
-<div class="page">{bar('Next steps', 6)}
+<div class="page">{bar('Next steps', 8)}
  <div class="body">
   <h2>Next steps</h2>
   <p class="lead">Three simple steps to a final design and a detailed proposal.</p>
